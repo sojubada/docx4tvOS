@@ -1,0 +1,41 @@
+until 새 문서
+tap 연결 추가
+wait 1
+tap 종류
+tap 주소
+field 0 ftp://127.0.0.1:2121/문서
+tap 확인
+tap 아이디
+field 0 rob
+tap 확인
+tap 비밀번호
+field 0 pw1
+tap 확인
+wait 0.5
+shot 01-filled
+tap 시험하고 저장
+until 새 문서
+tap 127.0.0.1
+until 원격 시험.docx
+tap 원격 시험
+until 쪽
+key ctrl+end
+type  ftp-ok
+key ctrl+s
+until 사본으로 저장
+tap 원본에 덮어쓰기
+until 저장했습니다
+key ctrl+w
+until 새 문서
+tap 새 문서
+until 쪽
+type hello new
+key enter
+type second
+shot 02-new
+key ctrl+s
+until 이 기기에 저장
+tap 이 기기에 저장
+field 0 새로 만든 문서
+tap 저장
+until 저장했습니다

@@ -1,0 +1,47 @@
+# XcodeGen 설정. 맥에 Xcode 가 없으므로 .xcodeproj 는 저장소에 두지 않고 CI 가 만든다.
+name: docx4tvOS
+options:
+  bundleIdPrefix: com.sojubada
+  deploymentTarget: {tvOS: "16.0"}
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "3"
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    ENABLE_BITCODE: "NO"
+targets:
+  docx4tvOS:
+    type: application
+    platform: tvOS
+    sources:
+      - path: Shared
+        excludes: ["Resources/icons/**"]
+      - path: App
+        excludes: ["Bridging.h", "Info.plist"]
+      - {path: Shared/Resources/icons, type: folder, buildPhase: resources}
+      - {path: Fonts, type: folder, buildPhase: resources}     # tools/ci/fetch-fonts.sh 가 받아 둔다
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: docx4tvOS
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        CFBundleDevelopmentRegion: ko
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UIRequiredDeviceCapabilities: [arm64]
+        NSBluetoothAlwaysUsageDescription: 마우스 중계기와 연결합니다
+        NSLocalNetworkUsageDescription: 집 안의 NAS(WebDAV·FTP)에서 문서를 열고 저장합니다
+        NSAppTransportSecurity: {NSAllowsArbitraryLoads: true}   # 평문 HTTP NAS. 다른 키와 함께 두면 tvOS 가 무시한다
+        GCSupportsControllerUserInteraction: true
+        UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sojubada.docx4tvos
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bridging.h
+        HEADER_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Shared/Input"]

@@ -1,0 +1,15 @@
+import sys, os
+from docx import Document
+o = sys.argv[1]
+def t(p): return "\n".join(x.text for x in Document(p).paragraphs)
+def ck(n, f):
+    try: r = f()
+    except Exception as e: r = False; n += f" — {e}"
+    print("PASS" if r else "FAIL", n)
+ck("사본에 한글 입력", lambda: "한글 입력" in t(f"{o}/files/1-sample (편집).docx"))
+ck("원본은 그대로", lambda: "한글 입력" not in t(f"{o}/files/1-sample.docx"))
+ck("WebDAV 덮어쓰기", lambda: "dav-ok" in t(f"{o}/dav/문서/원격 시험.docx"))
+ck("WebDAV .bak 남음", lambda: os.path.exists(f"{o}/dav/문서/원격 시험.docx.bak") and not os.path.exists(f"{o}/dav/문서/.원격 시험.docx.tmp"))
+ck("FTP 덮어쓰기", lambda: "ftp-ok" in t(f"{o}/ftp/문서/원격 시험.docx"))
+ck("FTP .bak 남음", lambda: os.path.exists(f"{o}/ftp/문서/원격 시험.docx.bak"))
+ck("새 문서", lambda: "hello new\nsecond" in t(f"{o}/files/새로 만든 문서.docx"))

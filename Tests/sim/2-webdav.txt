@@ -1,0 +1,32 @@
+until 새 문서
+tap 연결 추가
+wait 1
+shot 01-form
+tap 주소
+field 0 http://127.0.0.1:8080/문서
+tap 확인
+tap 아이디
+field 0 rob
+tap 확인
+tap 비밀번호
+field 0 pw1
+tap 확인
+tap 화면에 보일
+field 0 시험 NAS
+tap 확인
+wait 0.5
+shot 02-filled
+tap 시험하고 저장
+until 최근
+tap 시험 NAS
+until 원격 시험.docx
+shot 03-list
+tap 원격 시험
+until 쪽
+key ctrl+end
+type  dav-ok
+key ctrl+s
+until 원본에 덮어쓰기
+tap 원본에 덮어쓰기
+until 저장했습니다
+shot 04-saved

@@ -1,0 +1,71 @@
+name: build
+# 손으로만 돌린다. 릴리즈는 release 를 켤 때만 만든다.
+on:
+  workflow_dispatch:
+    inputs:
+      sim: {description: "시뮬레이터 시험", type: boolean, default: true}
+      device: {description: "실기기용 tipa", type: boolean, default: true}
+      runtime: {description: "시뮬레이터 tvOS 판(16.4 = 실기기 16.6 에 가장 가까움)", type: string, default: "16.4"}
+      only: {description: "돌릴 시나리오(정규식, 비면 전부)", type: string, default: ""}
+      release: {description: "릴리즈로 공개", type: boolean, default: false}
+      note: {description: "릴리즈 노트", type: string, default: ""}
+permissions: {contents: read}
+concurrency: {group: "build-${{ github.ref }}", cancel-in-progress: true}
+env: {APP: docx4tvOS, EXT: docx, XCODE: /Applications/Xcode_16.4.app}
+jobs:
+  sim:
+    if: inputs.sim
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: 도구
+        run: |
+          sudo xcode-select -s "$XCODE"
+          brew install -q xcodegen
+          python3 -m venv .venv && .venv/bin/pip install -q wsgidav cheroot pyftpdlib pillow python-docx openpyxl python-pptx
+          mkdir -p Tests/fixtures && .venv/bin/python -I Tests/make_fixtures.py Tests/fixtures
+      - uses: actions/cache@v4
+        with: {path: Fonts, key: "fonts-${{ hashFiles('tools/ci/fetch-fonts.sh') }}"}
+      - uses: actions/cache@v4
+        if: hashFiles('tools/engine.sh') != ''
+        with: {path: prebuilt/sim, key: "engine-sim-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
+      - name: 짓기
+        run: bash tools/ci/build.sh sim "$APP"
+      - name: tvOS 시뮬레이터 받기
+        if: inputs.runtime != 'latest'
+        env: {RT: "${{ inputs.runtime }}"}
+        run: xcrun simctl list runtimes | grep -q "tvOS $RT" || xcodebuild -downloadPlatform tvOS -buildVersion "$RT"
+      - name: 시험
+        env: {RT: "${{ inputs.runtime }}", ONLY: "${{ inputs.only }}"}
+        run: .venv/bin/python tools/ci/sim.py "$(cat app-path.txt)" "$EXT" "$RT" "$ONLY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: sim, path: "out\nbuild.log"}
+  device:
+    if: inputs.device
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo xcode-select -s "$XCODE"
+          brew install -q xcodegen ldid
+      - uses: actions/cache@v4
+        with: {path: Fonts, key: "fonts-${{ hashFiles('tools/ci/fetch-fonts.sh') }}"}
+      - uses: actions/cache@v4
+        if: hashFiles('tools/engine.sh') != ''
+        with: {path: prebuilt/device, key: "engine-device-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
+      - name: 짓기
+        run: bash tools/ci/build.sh device "$APP"
+      - name: 권한·포장·검사
+        run: bash tools/ci/pack.sh "$APP"
+      - uses: actions/upload-artifact@v4
+        with: {name: tipa, path: "*.tipa"}
+      - name: 릴리즈
+        if: inputs.release
+        env: {GH_TOKEN: "${{ github.token }}", NOTE: "${{ inputs.note }}"}
+        run: |
+          V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Info.plist)
+          gh release create "v$V-$GITHUB_RUN_NUMBER" "$APP.tipa" --title "$APP $V ($GITHUB_RUN_NUMBER)" --target "$GITHUB_SHA" --notes "$NOTE"

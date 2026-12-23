@@ -1,0 +1,53 @@
+# 첫 화면 → 이 기기 → 열기 → 치기·한글·서식·마우스 → 사본 저장
+until 새 문서
+shot 01-home
+tap 이 기기
+until 1-sample.docx
+shot 02-browser
+tap 1-sample
+until 쪽
+wait 1
+shot 03-open
+key down down end
+type  New
+key han
+type gksrmf dlqfur
+expect New 한글 입력
+expect 가 한글
+shot 04-typed
+key shift+home ctrl+b ctrl+]
+shot 05-bold
+key ctrl+z ctrl+z ctrl+y ctrl+y
+dclick 900 420
+shot 06-word
+key ctrl+c end ctrl+v
+drag 560 420 1100 420
+shot 07-drag
+key esc f10
+wait 0.6
+shot 08-tools
+key right right right
+wait 0.5
+shot 09-tools-move
+key esc
+wheel -3 960 600
+wait 0.5
+shot 10-scrolled
+rclick 960 500
+expect 모두 고르기
+shot 11-menu
+key esc
+wait 1
+key ctrl+s
+until 사본으로 저장
+shot 12-save
+tap 사본으로 저장
+until 저장했습니다
+key f1
+until 단축키
+shot 13-help
+key esc
+wait 1
+key ctrl+w
+until 최근 문서
+shot 14-home-recent

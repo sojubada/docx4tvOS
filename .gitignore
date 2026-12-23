@@ -1,0 +1,10 @@
+.build/
+build*/
+*.xcodeproj
+.DS_Store
+target/
+prebuilt/
+Fonts/
+*.tipa
+Tests/fixtures/*
+out/
