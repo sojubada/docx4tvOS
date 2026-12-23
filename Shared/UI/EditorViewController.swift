@@ -404,7 +404,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         }
         l.append(("고치기", pick("어느 것을 고칠까요?") { self.editItem(t, $0) }))
         l.append(("지우기", t.items.count == 1 ? { self.askDelete(t) } : pick("어느 것을 지울까요?") { m in
-            m.id == t.items[0].id ? self.askDelete(t) : self.attemptMemo("delete") { try self.memoDelete(t.id, m.id) }
+            m.id == t.items[0].id ? self.askDelete(t) : { _ = self.attemptMemo("delete") { try self.memoDelete(t.id, m.id) } }()
         }))
         choose("메모", t.items.last.map(line), l)
     }
