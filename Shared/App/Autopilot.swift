@@ -71,12 +71,12 @@ enum Autopilot {
 
     private static let names: [String: Int] = ["up": HIDKey.up, "down": HIDKey.down, "left": HIDKey.left, "right": HIDKey.right, "enter": HIDKey.returnKey, "esc": HIDKey.escape,
         "back": HIDKey.backspace, "del": HIDKey.deleteForward, "tab": HIDKey.tab, "home": HIDKey.home, "end": HIDKey.end, "pgup": HIDKey.pageUp, "pgdn": HIDKey.pageDown,
-        "f1": HIDKey.f1, "f2": HIDKey.f2, "f5": HIDKey.f5, "f10": HIDKey.f10, "han": HIDKey.lang1, "space": HIDKey.space]
+        "f1": HIDKey.f1, "f2": HIDKey.f2, "f3": HIDKey.f3, "f4": HIDKey.f4, "f5": HIDKey.f5, "f10": HIDKey.f10, "han": HIDKey.lang1, "space": HIDKey.space]
     private static func press(_ spec: String) {
         var m: UIKeyModifierFlags = [], parts = spec.components(separatedBy: "+")
         let last = parts.removeLast()
         for p in parts { m.formUnion(p == "ctrl" ? .control : p == "cmd" ? .command : p == "shift" ? .shift : .alternate) }
-        guard let code = names[last] ?? last.first.flatMap({ code(for: $0)?.0 }) else { return note(false, "모르는 키 \(spec)") }
+        guard let code = names[last] ?? (last.count == 1 ? last.first.flatMap({ code(for: $0)?.0 }) : nil) else { return note(false, "모르는 키 \(spec)") }
         send(code, m)
     }
     private static func send(_ code: Int, _ m: UIKeyModifierFlags) {

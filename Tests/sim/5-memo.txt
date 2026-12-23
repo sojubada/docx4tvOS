@@ -15,7 +15,7 @@ tap 확인
 wait 1.2
 type dmlrus
 key enter
-type enfwo wnf
+type enfWo wnf
 wait 0.4
 shot 02-compose
 key ctrl+enter

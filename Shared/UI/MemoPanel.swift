@@ -170,7 +170,8 @@ final class MemoComposer: UIViewController, KeyCommandTarget, PointerContentTarg
         hint.font = Theme.font(21, .semibold); hint.textColor = Theme.dim
         box.backgroundColor = .white; box.layer.cornerRadius = 10; box.clipsToBounds = true; box.layer.borderColor = Theme.accent.cgColor
         flow.zoom = 2; flow.onMove = { [weak self] in self?.refresh() }
-        box.addSubview(flow)
+        box.addSubview(flow); flow.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([flow.leadingAnchor.constraint(equalTo: box.leadingAnchor), flow.trailingAnchor.constraint(equalTo: box.trailingAnchor), flow.topAnchor.constraint(equalTo: box.topAnchor), flow.bottomAnchor.constraint(equalTo: box.bottomAnchor)])
         buttons = [RowButton(icon: "ic.rv.accept", title: "남기기", detail: "⌘/Ctrl+Enter", height: 66) { [weak self] in self?.finish() },
                    RowButton(icon: "ic.tl.keyboard", title: "리모컨으로 쓰기", height: 66) { [weak self] in self?.system() },
                    RowButton(icon: "ic.fl.close", title: "취소", detail: "Esc", height: 66) { [weak self] in self?.cancel() }]
@@ -187,7 +188,6 @@ final class MemoComposer: UIViewController, KeyCommandTarget, PointerContentTarg
         ])
         refresh()
     }
-    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); if flow.frame.size != box.bounds.size { flow.frame = box.bounds; flow.reveal() } }
     override var preferredFocusEnvironments: [UIFocusEnvironment] { onButtons ? [buttons[0]] : [flow] }
     private func refresh() {
         box.layer.borderWidth = onButtons ? 0 : 5

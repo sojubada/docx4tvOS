@@ -148,4 +148,22 @@ final class WordTests: XCTestCase {
         // 되돌린 뒤 저장하면 메모 부분이 생기지 않는다.
         XCTAssertFalse(try ZipArchive(data: d.save(m.blocks, e.memos)).contains("word/comments.xml"))
     }
+
+    func testReplyToForeignMemo() throws {
+        let src = try Data(contentsOf: fixtures.appendingPathComponent("3-memo.docx")), d = try WordDocument(data: src)
+        let m = TextEditorModel(blocks: d.blocks, dialect: d.dialect); m.attachment = d.memos
+        let e = WordMemoEditor(model: m, dialect: d.dialect)
+        XCTAssertEqual(e.threads().first?.items.first?.author, "김검토")
+        // 손대지 않으면 메모 부분은 바이트까지 그대로다.
+        XCTAssertEqual(try ZipArchive(data: d.save(m.blocks, e.memos)).read("word/comments.xml"), try ZipArchive(data: src).read("word/comments.xml"))
+        let id = e.threads()[0].id
+        e.reply(id, "답글입니다", author: "홍길동"); e.resolve(id, true)
+        let data = try d.save(m.blocks, e.memos); try out("foreign.docx", data)
+        let r = try WordDocument(data: data), t = WordMemoEditor.threads(r.blocks, r.memos)
+        XCTAssertEqual(t.map(\.items.count), [2]); XCTAssertTrue(t[0].done); XCTAssertEqual(t[0].items.map(\.text), ["오피스에서 단 메모입니다", "답글입니다"])
+        // 메모가 걸친 글을 반만 지워도 저장한 문서가 깨지지 않는다.
+        let s = WordDialect.spans(m.blocks)[0]
+        m.setSelection(anchor: Pos(path: s.from.path, offset: 0), focus: Pos(path: s.from.path, offset: s.to.offset - 1)); m.deleteBackward()
+        let u = try WordDocument(data: d.save(m.blocks, e.memos)); XCTAssertEqual(WordMemoEditor.threads(u.blocks, u.memos).count, 1)
+    }
 }
