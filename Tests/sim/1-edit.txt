@@ -12,7 +12,7 @@ key down down end
 type  New
 key han
 type gksrmf dlqfur
-expect New 한글 입력
+expect New한글 입력
 expect 가 한글
 shot 04-typed
 key shift+home ctrl+b ctrl+]
@@ -23,7 +23,7 @@ shot 06-word
 key ctrl+c end ctrl+v
 drag 560 420 1100 420
 shot 07-drag
-key esc f10
+key f10
 wait 0.6
 shot 08-tools
 key right right right

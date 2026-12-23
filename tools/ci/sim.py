@@ -5,7 +5,7 @@ import glob, json, os, plistlib, re, shutil, subprocess, sys, threading, time
 app, ext = sys.argv[1], sys.argv[2]; want = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "latest" else ""
 OUT = os.path.abspath("out"); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 rows = []
-def add(ok, name, d=""): rows.append((ok, name, str(d))); print("PASS" if ok else "FAIL", name, d, flush=True)
+def add(ok, name, d=""): rows.append((ok, name, str(d))); print("PASS" if ok else "FAIL", name, str(d).replace("\n", " / "), flush=True)
 def sh(*a, check=True, timeout=900):
     p = subprocess.run(a, capture_output=True, text=True, timeout=timeout)
     if check and p.returncode: raise RuntimeError(f"{a[:5]} {p.stdout[-800:]} {p.stderr[-800:]}")
@@ -56,7 +56,7 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
         time.sleep(0.2)
     done = os.path.exists(f"{ap}/done")
     res = open(f"{ap}/result.txt", encoding="utf-8").read().splitlines() if os.path.exists(f"{ap}/result.txt") else []
-    for l in res: add(l.startswith("PASS"), f"[{name}]", l[5:])
+    for l in [x for x in res if x[:5] in ("PASS ", "FAIL ")]: add(l.startswith("PASS"), f"[{name}]", l[5:])
     if not done:
         sim("io", U, "screenshot", "--type=jpeg", f"{OUT}/{name}-STUCK.jpg", check=False); add(False, f"[{name}] 완주", "중간에 멈추거나 꺼짐")
 pid = next((l.split()[0] for l in sim("spawn", U, "launchctl", "list", check=False).splitlines() if bid in l and l.split()[0].isdigit()), None)

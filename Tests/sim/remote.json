@@ -1,0 +1,21 @@
+{
+ "scenario": "Tests/sim/remote-steps.json",
+ "seed": {
+  "Tests/fixtures/1-sample.docx": "Library/Caches/Files"
+ },
+ "launch_args": [
+  "-keyboard.setupOffered",
+  "YES"
+ ],
+ "collect": "Library/Caches/Diag/*",
+ "log_forbid": [
+  [
+   "열기 실패",
+   "open failed"
+  ],
+  [
+   "읽기 실패",
+   "parse failed"
+  ]
+ ]
+}

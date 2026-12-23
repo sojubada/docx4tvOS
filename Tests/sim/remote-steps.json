@@ -1,0 +1,88 @@
+[
+{
+"name": "첫 화면",
+"waitFor": "새 문서",
+"timeout": 30,
+"focus": "새 문서"
+},
+{
+"name": "아래로",
+"press": "down",
+"focus": "이 기기"
+},
+{
+"name": "파일 목록",
+"press": "select",
+"waitFor": "1-sample.docx",
+"focus": "1-sample.docx",
+"timeout": 15
+},
+{
+"name": "열기",
+"press": "select",
+"waitFor": "1 / 3쪽",
+"timeout": 30,
+"wait": 2,
+"shot": "r1-open"
+},
+{
+"name": "아래로 읽기",
+"press": "down",
+"times": 3,
+"waitFor": "2 / 3쪽",
+"shot": "r2-down"
+},
+{
+"name": "고치기 메뉴",
+"press": "select",
+"waitFor": "여기에 글 넣기",
+"timeout": 8
+},
+{
+"name": "메뉴 닫기",
+"press": "menu",
+"gone": "여기에 글 넣기"
+},
+{
+"name": "도구 막대로",
+"press": "playPause",
+"waitFor": "[도구]",
+"focus": "*",
+"shot": "r3-tools"
+},
+{
+"name": "도구 고르기",
+"press": "right",
+"times": 2,
+"focus": "*"
+},
+{
+"name": "메뉴 단추: 문서로",
+"press": "menu",
+"gone": "[도구]",
+"waitFor": "1"
+},
+{
+"name": "배경 전환 후 유지",
+"background": 4,
+"waitFor": "1-sample.docx",
+"shot": "r4-resume"
+},
+{
+"name": "메뉴 단추: 닫기",
+"press": "menu",
+"waitFor": "새 문서",
+"timeout": 15,
+"wait": 1
+},
+{
+"name": "무작위 80회",
+"random": 80
+},
+{
+"name": "다시 시작",
+"relaunch": true,
+"waitFor": "새 문서",
+"timeout": 30
+}
+]

@@ -92,7 +92,7 @@ final class ToolbarView: UIView {
             b.onFocus = { [weak self] b in self?.focused(b) }
             buttons.append(b); stack.addArrangedSubview(b)
         }
-        tip.font = Theme.font(20, .bold); tip.textColor = Theme.ink; tip.backgroundColor = .white; tip.textAlignment = .center
+        tip.font = Theme.font(20, .bold); tip.textColor = Theme.ink; tip.backgroundColor = Theme.accent; tip.textAlignment = .center
         tip.layer.cornerRadius = 8; tip.layer.masksToBounds = true; tip.isHidden = true
         for v in [dot, name, stack] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         addSubview(tip)

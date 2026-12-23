@@ -54,7 +54,7 @@ final class DocumentViewController: EditorViewController {
         let n = model.paths.reduce(0) { $0 + (model.para($1)?.length ?? 0) }
         return "\(flow.pageText)   ·   글자 \(n)" + (model.hasSelection ? "   ·   고른 글 \(model.selectedText.count)" : "")
     }
-    override var statusRightText: String { "\(model.hangulMode ? "가 한글" : "A 영문")   ·   \(Int(flow.zoom * 100 / 2.58))%" }
+    override var statusRightText: String { "\(model.hangulMode ? "가 한글" : "A 영문")   ·   \(Int((pow(1.12, Double(zoomStep)) * 100).rounded()))%" }
 
     private func act(_ f: @escaping () -> Void) -> () -> Void { { [weak self] in f(); self?.flow.reveal(); self?.refresh() } }
     override var tools: [Tool] {

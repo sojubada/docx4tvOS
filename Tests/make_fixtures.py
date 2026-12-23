@@ -64,3 +64,21 @@ s.shapes.add_picture(io.BytesIO(b.getvalue()), I(1), I(4), I(4))
 cd = CategoryChartData(); cd.categories = ["가", "나", "다"]; cd.add_series("값", (3, 7, 5)); s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, I(7), I(3), I(5), I(4), cd)
 g = s.shapes.add_group_shape(); g.shapes.add_shape(MSO_SHAPE.OVAL, I(5.3), I(5), I(1), I(1)).text_frame.text = "묶음"
 p.save(f"{out}/1-sample.pptx")
+
+# 큰 문서: 느려지지 않는지 본다
+d = Document()
+for k in range(3000):
+    if k % 60 == 0: d.add_heading(f"{k // 60 + 1}장", 1)
+    d.add_paragraph(f"{k + 1}번째 문단입니다. 큰 문서에서도 글자를 칠 때 밀리지 않는지 보려고 넣은 글입니다. " * (1 + k % 3))
+    if k % 300 == 150:
+        t = d.add_table(rows=8, cols=4); t.style = "Table Grid"
+        for c in t._cells: c.text = "칸"
+d.save(f"{out}/2-big.docx")
+w = openpyxl.Workbook(); s = w.active; s.title = "큰 표"
+for r in range(1, 4001): s.append([f"항목 {r}"] + [r * c % 977 for c in range(1, 12)] + [f"=SUM(B{r}:L{r})"])
+s["N1"] = "=SUM(M1:M4000)"; w.save(f"{out}/2-big.xlsx")
+p = Presentation(); p.slide_width, p.slide_height = I(13.333), I(7.5)
+for k in range(80):
+    s = p.slides.add_slide(p.slide_layouts[1]); s.shapes.title.text = f"{k + 1}번 슬라이드"; s.placeholders[1].text = "큰 발표 문서 시험"
+    s.shapes.add_picture(io.BytesIO(b.getvalue()), I(8), I(4), I(4))
+p.save(f"{out}/2-big.pptx")

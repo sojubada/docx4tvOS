@@ -171,7 +171,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     func pointerDrag(to p: CGPoint) { contentDrag(local(p)) }
     func pointerUp(at p: CGPoint) { contentUp(local(p)) }
     func pointerWheel(_ n: Int, at p: CGPoint) { contentWheel(n, local(p)) }
-    func pointerSecondary(at p: CGPoint) -> Bool { contentSecondary(local(p)); return true }
+    func pointerSecondary(at p: CGPoint) -> Bool { if inTools { setTools(false) }; contentSecondary(local(p)); return true }
     var pointerSecondaryOutsideClicks: Bool { true }
 
     // MARK: 저장
@@ -190,8 +190,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         var items: [(String, () -> Void)] = []
         if let l = ref.location {
             if (l.name as NSString).pathExtension.lowercased() == AppProfile.current.ext {
-                items.append(("사본으로 저장 — \(copyName)", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
-                items.append(("원본에 덮어쓰기 — 이전 것은 .bak 으로", { self.write(to: l, replacing: true, then: then) }))
+                items.append(("사본으로 저장", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
+                items.append(("원본에 덮어쓰기", { self.write(to: l, replacing: true, then: then) }))
             }
             if l.isRemote { items.append(("이 기기에 저장", { self.askName(folder: .local(path: store.folder + "/x"), then: then) })) }
         }
@@ -199,7 +199,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         for s in store.servers where ref.location?.serverID != s.id {
             items.append(("\(s.displayName) 에 저장 (\(s.kind.label))", { self.askName(folder: .remote(server: s.id, path: WebDAVClient.child(s.rootPath, "x")), then: then) }))
         }
-        choose("저장", "저장한 뒤 다시 열어 내용이 같은지 확인합니다.", items)
+        choose("저장", ref.location == nil ? nil : "사본 이름: \(copyName)\n덮어쓰면 이전 것은 .bak 으로 남습니다.", items)
     }
     private func askName(folder: FileLocation, then: (() -> Void)?) {
         ask("저장할 이름", fields: [("이름", ref.name, false)], ok: "저장") { v in
@@ -237,7 +237,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
                         case .failure(let e):
                             if askIfExists, !replacing, e.localizedDescription.contains("같은 이름") {
                                 self.toast("같은 이름이 있습니다")
-                                self.choose("\(l.name) 이(가) 이미 있습니다", nil, [("덮어쓰기 — 이전 것은 .bak 으로", { self.write(to: l, replacing: true, then: then) })])
+                                self.choose("\(l.name) 이(가) 이미 있습니다", nil, [("덮어쓰기 (.bak 남김)", { self.write(to: l, replacing: true, then: then) })])
                                 return
                             }
                             self.toast("저장하지 못했습니다"); self.message("저장하지 못했습니다", e.localizedDescription)

@@ -31,6 +31,7 @@ jobs:
         if: hashFiles('tools/engine.sh') != ''
         with: {path: prebuilt/sim, key: "engine-sim-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
       - name: 짓기
+        id: build
         run: bash tools/ci/build.sh sim "$APP"
       - name: tvOS 시뮬레이터 받기
         if: inputs.runtime != 'latest'
@@ -39,6 +40,16 @@ jobs:
       - name: 시험
         env: {RT: "${{ inputs.runtime }}", ONLY: "${{ inputs.only }}"}
         run: .venv/bin/python tools/ci/sim.py "$(cat app-path.txt)" "$EXT" "$RT" "$ONLY"
+      # 진짜 리모컨 누름은 XCUITest 로만 넣을 수 있다. sojubada/tvdev 의 시험 도구를 빌려 쓴다.
+      - uses: actions/checkout@v4
+        if: always() && inputs.only == '' && steps.build.outcome == 'success'
+        with: {repository: sojubada/tvdev, path: tvdev, persist-credentials: false}
+      - name: 리모컨 시험
+        if: always() && inputs.only == '' && steps.build.outcome == 'success'
+        env: {RT: "${{ inputs.runtime }}"}
+        run: |
+          (cd tvdev/probe && xcodegen generate -q)
+          .venv/bin/python tvdev/tools/tvsim.py --app "$(cat app-path.txt)" --config Tests/sim/remote.json --dir . --probe tvdev/probe/TVProbe.xcodeproj --out out/remote --runtime "${RT#latest}"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: sim, path: "out\nbuild.log"}

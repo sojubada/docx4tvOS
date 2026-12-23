@@ -1,0 +1,14 @@
+until 새 문서
+tap 이 기기
+until 2-big.docx
+tap 2-big
+until 쪽
+wait 1
+shot 01-open
+type quick typing in a big document
+key ctrl+end
+wait 1
+type at the end
+shot 02-end
+key ctrl+home
+key ctrl+z ctrl+z ctrl+z ctrl+z
