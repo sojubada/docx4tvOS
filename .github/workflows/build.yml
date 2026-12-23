@@ -65,7 +65,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo xcode-select -s "$XCODE"
-          brew install -q xcodegen ldid
+          brew install -q xcodegen ldid || true      # 인텔 서버는 openssl 링크가 겹쳐 실패로 끝나도 도구는 깔린다
+          command -v xcodegen && command -v ldid
       - uses: actions/cache@v4
         with: {path: Fonts, key: "fonts-${{ hashFiles('tools/ci/fetch-fonts.sh') }}"}
       - uses: actions/cache@v4

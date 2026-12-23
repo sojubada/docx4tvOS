@@ -29,6 +29,7 @@ key ctrl+w
 until 새 문서
 tap 새 문서
 until 쪽
+wait 2
 type hello new
 key enter
 type second

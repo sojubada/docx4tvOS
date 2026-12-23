@@ -38,6 +38,12 @@ shot 03-added
 key f4
 wait 0.8
 shot 04-list
+# 위아래로 고르고 제자리로 돌아온다(포커스가 실제로 옮겨져야 아래 답글이 이 메모에 달린다)
+key up
+wait 0.9
+shot 04a-up
+key down
+wait 0.9
 # 목록에서 친 글자는 문서에 들어가지 않는다
 type zzz
 key enter

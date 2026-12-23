@@ -144,10 +144,9 @@ final class FocusDriver {
             if controller.presentedViewController != nil { if tries > 1 { self.settle(on: target, in: controller, tries: tries - 1) }; return }
             guard let v = target() else { return }
             if self.focusedView === v || (self.focusedView?.isDescendant(of: v) ?? false) { return }
-            self.isRequesting = true
-            if let fs = UIFocusSystem.focusSystem(for: controller.view) { fs.requestFocusUpdate(to: v); fs.updateFocusIfNeeded() }
-            self.isRequesting = false
-            if self.focusedView === v { return }
+            // 지금 포커스를 품지 않은 뷰로 바로 청하면(requestFocusUpdate(to:)) 엔진이 거절한다
+            // (2026-12-24: 메모 카드 → 입력 칸·옆 카드가 옮겨지지 않음). 컨트롤러를 거쳐 청한다.
+            if self.requestFocus(on: v, in: controller) { return }
             if tries > 1 { self.settle(on: target, in: controller, tries: tries - 1) }
             else { DiagLog.warn(.input, "focus not settled", detail: "target=\(type(of: v)) focused=\(self.focusedView.map { "\(type(of: $0))" } ?? "-") tries=6") }
         }
