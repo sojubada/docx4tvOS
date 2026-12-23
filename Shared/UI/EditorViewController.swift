@@ -114,24 +114,15 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         refresh()
         DiagLog.info(.ui, "mode", detail: "tools=\(on ? 1 : 0)")
     }
-    var interceptsRemotePresses: Bool { !inTools && presentedViewController == nil }
+    func intercepts(_ t: UIPress.PressType) -> Bool { presentedViewController == nil && (!inTools || t == .menu || t == .playPause) }
     func remotePressBegan(_ t: UIPress.PressType) {
+        if inTools { setTools(false); return }
         switch t {
         case .playPause: setTools(true)
         case .menu: if !documentEscape() { askClose() }
         default: remote(t)
         }
     }
-    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        // 도구 상태의 메뉴·재생은 문서로 돌아가는 단추다.
-        if inTools, presses.contains(where: { $0.type == .menu || $0.type == .playPause }) { setTools(false); return }
-        super.pressesBegan(presses, with: event)
-    }
-    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        if presses.contains(where: { $0.type == .menu || $0.type == .playPause }) { return }
-        super.pressesEnded(presses, with: event)
-    }
-
     // MARK: 키
 
     func handleKey(code: Int, modifiers m: UIKeyModifierFlags) -> Bool {

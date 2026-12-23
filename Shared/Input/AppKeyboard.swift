@@ -11,8 +11,10 @@ protocol KeyCommandTarget: AnyObject {
 /// UIKit 은 누름을 포커스된 뷰부터 돌린다 — 포커스된 단추가 선택 누름을 먼저 먹으므로,
 /// 컨트롤러의 pressesBegan 에서는 막을 수 없다(Gemini 검증 Q6, 원문 확인).
 protocol RemotePressTarget: AnyObject {
-    /// 지금 리모컨 누름을 가로채는가(문서 보기의 문서 모드).
-    var interceptsRemotePresses: Bool { get }
+    /// 지금 이 리모컨 누름을 가로채는가. 문서 모드에서는 모두, 도구 막대에서는 메뉴·재생만.
+    /// (메뉴를 컨트롤러의 pressesBegan 에서만 받으면 UINavigationController 가 같은 누름으로 화면을 닫아 버린다 —
+    ///  2026-12-23 시뮬레이터: 도구 막대에서 메뉴를 누르면 묻지도 않고 문서가 닫힘)
+    func intercepts(_ type: UIPress.PressType) -> Bool
     /// 가로챈 누름의 began. ended·cancelled 는 AppApplication 이 짝을 맞춰 삼킨다.
     func remotePressBegan(_ type: UIPress.PressType)
 }
@@ -122,9 +124,15 @@ enum AppKeyboard {
     }
 
     @discardableResult
-    static func route(code: Int, modifiers: UIKeyModifierFlags) -> Bool {
+    static func route(code: Int, modifiers: UIKeyModifierFlags, late: Int = 0) -> Bool {
         let driver = FocusDriver.shared
-        if driver.isTransitioning { return true }
+        if driver.isTransitioning {
+            // 화면이 바뀌는 동안의 키는 버리되, Esc 는 다 바뀐 뒤에 전한다(막 뜨는 메뉴를 바로 닫을 때).
+            if code == HIDKey.escape, late < 12 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { route(code: code, modifiers: modifiers, late: late + 1) }
+            }
+            return true
+        }
         if let target = driver.topController as? KeyCommandTarget,
            target.handleKey(code: code, modifiers: modifiers) {
             return true
@@ -195,7 +203,7 @@ final class AppApplication: UIApplication {
         guard others.allSatisfy({ $0.phase == .began }),
               !FocusDriver.shared.isTransitioning,
               let target = FocusDriver.shared.topController as? RemotePressTarget,
-              target.interceptsRemotePresses else { return false }
+              others.allSatisfy({ target.intercepts($0.type) }) else { return false }
         for p in others {
             interceptedRemote.insert(ObjectIdentifier(p))
             target.remotePressBegan(p.type)

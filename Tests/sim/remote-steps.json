@@ -61,12 +61,23 @@
 "name": "메뉴 단추: 문서로",
 "press": "menu",
 "gone": "[도구]",
-"waitFor": "1"
+"waitFor": "/ 3쪽"
+},
+{
+"name": "다시 도구 막대로",
+"press": "playPause",
+"waitFor": "[도구]"
+},
+{
+"name": "재생 단추: 문서로",
+"press": "playPause",
+"gone": "[도구]",
+"waitFor": "/ 3쪽"
 },
 {
 "name": "배경 전환 후 유지",
 "background": 4,
-"waitFor": "1-sample.docx",
+"waitFor": "/ 3쪽",
 "shot": "r4-resume"
 },
 {

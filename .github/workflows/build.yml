@@ -53,8 +53,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: sim, path: "out\nbuild.log"}
+  # 시뮬레이터 시험을 같이 돌렸으면 통과해야만 짓고 공개한다.
   device:
-    if: inputs.device
+    needs: sim
+    if: ${{ !cancelled() && inputs.device && (needs.sim.result == 'success' || needs.sim.result == 'skipped') }}
     runs-on: macos-15
     timeout-minutes: 60
     permissions: {contents: write}

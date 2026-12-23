@@ -46,8 +46,11 @@ enum Autopilot {
         case "field":
             // field 번호 글 — 떠 있는 입력 창의 칸을 채운다.
             let p = arg.split(separator: " ", maxSplits: 1).map(String.init)
-            if let ac = FocusDriver.shared.topController as? UIAlertController, let n = Int(p[0]), let t = ac.textFields, t.indices.contains(n) { t[n].text = p.count > 1 ? p[1] : ""; note(true, s) } else { note(false, s + " — 입력 칸 없음") }
-            go(0.2)
+            func fill(_ left: Int) {
+                if let ac = FocusDriver.shared.topController as? UIAlertController, let n = Int(p[0]), let t = ac.textFields, t.indices.contains(n) { t[n].text = p.count > 1 ? p[1] : ""; note(true, s); go(0.2) }
+                else if left > 0 { after(0.3) { fill(left - 1) } } else { note(false, s + " — 입력 칸 없음"); go(0.2) }
+            }
+            fill(15)
         case "tap": note(tap(arg), s); go(0.9)
         case "expect", "until":
             waitFor(arg, cmd == "until" ? 25 : 5) { ok in note(ok, s + (ok ? "" : " — 화면: " + String(texts().joined(separator: " | ").prefix(500)))); go(0.1) }
