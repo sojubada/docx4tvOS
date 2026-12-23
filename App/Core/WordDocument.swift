@@ -8,6 +8,7 @@ final class WordDocument {
     private let body: XNode
     let dialect: WordDialect
     let blocks: [Block]
+    let memos: WordMemos
 
     struct Page { var w = 595.3, h = 841.9, top = 72.0, bottom = 72.0, left = 72.0, right = 72.0 }
     let page: Page
@@ -21,6 +22,7 @@ final class WordDocument {
         body = b
         dialect = WordDialect(package: package, part: main, prefix: b.prefix)
         blocks = dialect.blocks(b.children)
+        memos = WordMemos(package: package, part: main, body: b)
         var pg = Page()
         if let s = b.children.last(where: { $0.local == "sectPr" }) {
             func tw(_ n: XNode?, _ a: String) -> Double? { n?.attr(a).flatMap(Double.init).map { $0 / 20 } }
@@ -36,15 +38,18 @@ final class WordDocument {
 
     func image(_ part: String) -> Data? { try? package.zip.read(part) }
 
-    func save(_ blocks: [Block]) throws -> Data { try saver(blocks)() }
+    func save(_ blocks: [Block], _ memos: WordMemos? = nil) throws -> Data { try saver(blocks, memos)() }
 
     /// 저장할 재료를 지금(메인에서) 떠 두고, 무거운 일은 돌려준 함수가 뒤에서 한다.
-    func saver(_ blocks: [Block]) throws -> () throws -> Data {
+    func saver(_ source: [Block], _ m: WordMemos? = nil) throws -> () throws -> Data {
         var out = package
         try dialect.flush(into: &out)
+        let memos = m ?? self.memos
+        let blocks = dialect.tidy(source, known: Set(memos.list.keys))
         let (xml, body, part, dialect) = (self.xml, self.body, self.part, self.dialect)
         return {
             var out = out, doc = xml
+            try memos.write(into: &out, part: part, w: dialect.w, alive: Set(WordDialect.spans(blocks).map(\.id)))
             let newBody = body.with(children: dialect.build(blocks))
             doc.root = xml.root.with(children: xml.root.children.map { $0 === body ? newBody : $0 })
             try out.zip.write(part, doc.data())

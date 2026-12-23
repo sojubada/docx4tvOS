@@ -5,13 +5,14 @@ final class DocumentViewController: EditorViewController {
     private let file: WordDocument
     private let model: TextEditorModel
     private let flow: FlowView
-    private var fitted = false
+    private var fittedWidth: CGFloat = 0
     private var zoomStep = 0
     private var lastFind = ""
 
     init(file: WordDocument, ref: DocumentRef) {
         self.file = file
         model = TextEditorModel(blocks: file.blocks, dialect: file.dialect)
+        model.attachment = file.memos
         let p = file.page, d = file.dialect
         flow = FlowView(model: model, geometry: .init(width: CGFloat(p.w), height: CGFloat(p.h), insets: UIEdgeInsets(top: CGFloat(p.top), left: CGFloat(p.left), bottom: CGFloat(p.bottom), right: CGFloat(p.right))),
                         style: .pages, labels: { d.labels($0) })
@@ -29,11 +30,11 @@ final class DocumentViewController: EditorViewController {
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        guard !fitted, stage.bounds.width > 0 else { return }
-        fitted = true
+        guard stage.bounds.width > 0, stage.bounds.width != fittedWidth else { return }
+        fittedWidth = stage.bounds.width
         fit(); refresh()
     }
-    private func fit() { flow.zoom = stage.bounds.width * 0.8 / CGFloat(file.page.w) * pow(1.12, CGFloat(zoomStep)) }
+    private func fit() { flow.zoom = stage.bounds.width * (stage.bounds.width < 1600 ? 0.95 : 0.8) / CGFloat(file.page.w) * pow(1.12, CGFloat(zoomStep)) }
     override func zoom(_ d: Int) { zoomStep = d == 0 ? 0 : min(8, max(-8, zoomStep + d)); fit(); flow.reveal(); refresh() }
 
     // MARK: 저장
@@ -41,12 +42,45 @@ final class DocumentViewController: EditorViewController {
     override var isDirty: Bool { model.isDirty }
     override var revision: Int { model.revision }
     override func saveJob() -> () throws -> (data: Data, digest: String) {
-        let blocks = model.blocks, make = Result { try file.saver(blocks) }
-        return { (try make.get()(), WordDocument.digest(blocks)) }
+        let blocks = model.blocks, notes = memo.memos, make = Result { try file.saver(blocks, notes) }
+        return { (try make.get()(), WordDocument.digest(blocks) + " " + MemoText.digest(WordMemoEditor.threads(blocks, notes))) }
     }
-    override func digest(of data: Data) throws -> String { WordDocument.digest(try WordDocument(data: data).blocks) }
+    override func digest(of data: Data) throws -> String {
+        let d = try WordDocument(data: data)
+        return WordDocument.digest(d.blocks) + " " + MemoText.digest(WordMemoEditor.threads(d.blocks, d.memos))
+    }
     override func saved(revision r: Int) { if r == model.revision { model.markSaved() } }
     override func commitEditing() { model.commit() }
+
+    // MARK: 메모
+
+    private var memo: WordMemoEditor { WordMemoEditor(model: model, dialect: file.dialect) }
+    /// 글을 고칠 때마다 자리도 새로 잰다(메모 내용이 그대로여도 앞의 글이 밀면 자리가 옮는다).
+    override func loadMemos() -> [MemoThread] { let l = memo.memos.list.isEmpty ? [] : memo.threads(); placeMarks(l); return l }
+    private func placeMarks(_ l: [MemoThread]) {
+        let done = Dictionary(l.map { ($0.id, $0.done) }, uniquingKeysWith: { a, _ in a })
+        flow.marks = l.isEmpty ? [] : WordDialect.spans(model.blocks).compactMap { s in done[s.id].map { FlowView.Mark(id: s.id, from: s.from, to: s.to, done: $0) } }
+    }
+    override var memoHere: String? {
+        let f = model.focus
+        return flow.marks.last { !Pos.less(f, $0.from) && !Pos.less($0.to, f) }?.id
+    }
+    override var memoTarget: String? {
+        let t = model.selectedText
+        if !t.isEmpty { return "‘" + t.replacingOccurrences(of: "\n", with: " ").prefix(90) + "’" }
+        guard let p = model.focusPara else { return nil }
+        let r = p.word(at: model.focus.offset), w = r.isEmpty ? "" : p.ns.substring(with: NSRange(location: r.lowerBound, length: r.count))
+        return w.isEmpty ? "커서가 있는 문단" : "‘\(w)’"
+    }
+    override func memoGo(_ id: String) {
+        guard let m = flow.marks.first(where: { $0.id == id }) else { return }
+        model.setSelection(anchor: m.from, focus: m.to); flow.reveal()
+    }
+    override func memoAdd(_ text: String, author: String) throws { memo.add(text, author: author) }
+    override func memoReply(_ thread: String, _ text: String, author: String) throws { memo.reply(thread, text, author: author) }
+    override func memoEdit(_ thread: String, _ item: String, _ text: String) throws { memo.edit(item, text) }
+    override func memoDelete(_ thread: String, _ item: String) throws { memo.delete(item) }
+    override func memoResolve(_ thread: String, _ on: Bool) throws { memo.resolve(thread, on) }
 
     // MARK: 도구
 
@@ -85,6 +119,7 @@ final class DocumentViewController: EditorViewController {
             align(.left), align(.center), align(.right), list(true), list(false),
             Tool(id: "indent-", icon: "ic.pa.levelup", title: "들여쓰기 줄이기", run: act { m.apply(ParaPatch(indentBy: -1)) }),
             Tool(id: "indent+", icon: "ic.pa.leveldown", title: "들여쓰기 늘리기", run: act { m.apply(ParaPatch(indentBy: 1)) }), .gap,
+        ] + memoTools + [.gap,
             Tool(id: "table", icon: "ic.tb.insert", title: "표", isOn: { m.inTable }, run: { [weak self] in self?.tableMenu() }),
             Tool(id: "find", icon: "ic.ed.find", title: "찾기·바꾸기", run: { [weak self] in self?.findMenu() }),
             Tool(id: "close", icon: "ic.fl.close", title: "닫기", run: { [weak self] in self?.askClose() }),
@@ -162,10 +197,14 @@ final class DocumentViewController: EditorViewController {
         }
         l.append(("새 문단", act { self.model.moveTo(Pos(path: self.model.focus.path, offset: self.model.focusPara?.length ?? 0)); self.model.newline() }))
         if AppClipboard.text != nil { l.append(("붙이기", act { self.flow.pasteRich() })) }
+        l += memoMenuItems
         l.append(("도구 막대", { self.setTools(true) }))
         choose("편집", nil, l)
     }
-    override func contentDown(_ p: CGPoint) { flow.pointerDown(p) }
+    override func contentDown(_ p: CGPoint) {
+        if let id = flow.bubble(at: p) { memoGo(id); showMemos(true); return }
+        flow.pointerDown(p)
+    }
     override func contentDrag(_ p: CGPoint) { flow.pointerDrag(p) }
     override func contentWheel(_ n: Int, _ p: CGPoint) { flow.scroll(by: CGFloat(-n) * 110) }
     override func contentSecondary(_ p: CGPoint) {
@@ -173,6 +212,7 @@ final class DocumentViewController: EditorViewController {
         var l: [(String, () -> Void)] = []
         if model.hasSelection { l += [("복사", { self.flow.copySelection() }), ("오려 두기", act { self.flow.copySelection(); self.model.deleteBackward() })] }
         if AppClipboard.text != nil { l.append(("붙이기", act { self.flow.pasteRich() })) }
+        l += memoMenuItems
         if model.inTable { l += [("아래에 줄 추가", act { self.model.insertRowBelow() }), ("이 줄 지우기", act { self.model.deleteRow() })] }
         l += [("모두 고르기", act { self.model.selectAll() }), ("문단 모양", { self.pickStyle() }), ("글자 색", { self.pickColor() }), ("찾기·바꾸기", { self.findMenu() })]
         choose("메뉴", nil, l)

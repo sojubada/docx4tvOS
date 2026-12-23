@@ -76,6 +76,7 @@ final class HomeViewController: UIViewController {
             for r in recent.prefix(6) { row("ic.fl.recent", r.ref.name, store.place(r.ref.location)) { DocumentOpener.open(r.ref, from: self) } }
         }
         section("설정")
+        row("ic.rv.memos", "메모에 쓸 이름", MemoAuthor.name ?? "아직 없음") { MemoAuthor.ask(self) { _ in self.rebuild() } }
         row("ic.tl.keyboard", "키보드 맞추기", KeyboardProfileStore.shared.profile?.summary ?? "아직 안 함") { self.go(KeyboardSetupViewController()) }
         row("ic.ap.mouse", "마우스", X1MouseController.shared.stateText) { self.mouse() }
         row("ic.ap.help", "단축키와 도움말") { self.present(HelpViewController(), animated: true) }

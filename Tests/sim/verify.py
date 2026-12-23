@@ -1,4 +1,4 @@
-import sys, os
+import sys, os, zipfile, docx
 from docx import Document
 o = sys.argv[1]
 def t(p): return "\n".join(x.text for x in Document(p).paragraphs)
@@ -13,3 +13,7 @@ ck("WebDAV .bak 남음", lambda: os.path.exists(f"{o}/dav/문서/원격 시험.d
 ck("FTP 덮어쓰기", lambda: "ftp-ok" in t(f"{o}/ftp/문서/원격 시험.docx"))
 ck("FTP .bak 남음", lambda: os.path.exists(f"{o}/ftp/문서/원격 시험.docx.bak"))
 ck("새 문서", lambda: "hello new\nsecond" in t(f"{o}/files/새로 만든 문서.docx"))
+def memo():
+    d = docx.Document(f"{o}/files/3-memo (편집).docx"); return [(c.author, c.text) for c in d.comments]
+ck("메모와 답글", lambda: ("홍길동", "의견\n둘째 줄") in memo() and ("홍길동", "답글") in memo() and ("김검토", "오피스에서 단 메모입니다") in memo())
+ck("답글 연결·해결 표시", lambda: (lambda x: x.count("paraIdParent") == 1 and x.count('done="1"') == 2)(zipfile.ZipFile(f"{o}/files/3-memo (편집).docx").read("word/commentsExtended.xml").decode()))

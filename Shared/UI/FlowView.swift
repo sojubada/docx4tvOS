@@ -20,6 +20,12 @@ final class FlowView: UIView {
     var onMove: (() -> Void)?
     var editable = true { didSet { caret.isHidden = !editable } }
 
+    /// 메모가 달린 범위. 글 위에 옅은 색과 오른쪽 여백의 말풍선으로 보인다.
+    struct Mark { let id: String; let from: Pos; let to: Pos; let done: Bool }
+    var marks: [Mark] = [] { didSet { setNeedsDisplay() } }
+    private var bubbles: [(id: String, rect: CGRect)] = []
+    func bubble(at p: CGPoint) -> String? { let d = toDoc(p); return bubbles.first { $0.rect.insetBy(dx: -4, dy: -4).contains(d) }?.id }
+
     private let caret = CALayer()
     private var goalX: CGFloat?
     private var images: [String: CGImage] = [:]
@@ -121,6 +127,7 @@ final class FlowView: UIView {
             if let f = d.fill { c.setFillColor(Theme.rgb(f).cgColor); c.fill(d.rect) }
         }
         for d in layout.decos where d.rect.maxY >= view.minY && d.rect.minY <= view.maxY { if let b = d.borders { Self.stroke(c, d.rect, b) } }
+        drawMarks(c, view)
         drawSelection(c, view)
         c.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
         for f in layout.frames where f.bottom >= view.minY && f.top <= view.maxY {
@@ -142,6 +149,33 @@ final class FlowView: UIView {
         }
         line(b.top, CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY)); line(b.bottom, CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.maxX, y: r.maxY))
         line(b.left, CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.minX, y: r.maxY)); line(b.right, CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY))
+    }
+
+    private func drawMarks(_ c: CGContext, _ view: CGRect) {
+        bubbles = []
+        guard !marks.isEmpty else { return }
+        for f in layout.frames where f.bottom >= view.minY && f.top <= view.maxY {
+            for m in marks where !Pos.less(Pos(path: f.path, offset: f.para.length), m.from) && !Pos.less(m.to, Pos(path: f.path, offset: 0)) {
+                let lo = m.from.path == f.path ? m.from.offset : 0, hi = m.to.path == f.path ? m.to.offset : f.para.length
+                let col = Theme.rgb(m.done ? 0xB0B0B8 : 0xFFB300)
+                for (i, l) in f.layout.lines.enumerated() {
+                    let a = max(lo, l.range.lowerBound), b = min(hi, l.range.upperBound)
+                    guard a < b else { continue }
+                    let x0 = f.layout.x(a, line: i), x1 = f.layout.x(b, line: i)
+                    c.setFillColor(col.withAlphaComponent(0.26).cgColor); c.fill(CGRect(x: f.x + x0, y: f.tops[i], width: x1 - x0, height: l.height))
+                    c.setFillColor(col.cgColor); c.fill(CGRect(x: f.x + x0, y: f.tops[i] + l.height - 1.4, width: x1 - x0, height: 1.4))
+                }
+                guard m.to.path == f.path, style == .pages else { continue }
+                let i = f.layout.lineIndex(min(m.to.offset, f.para.length))
+                var r = CGRect(x: geometry.width - 27, y: f.tops[i], width: 17, height: 13)
+                while bubbles.contains(where: { $0.rect.intersects(r) }) { r.origin.x -= 20 }
+                bubbles.append((m.id, r))
+                c.setFillColor(col.cgColor); c.addPath(UIBezierPath(roundedRect: r, cornerRadius: 3).cgPath); c.fillPath()
+                c.move(to: CGPoint(x: r.minX + 3, y: r.maxY - 0.5)); c.addLine(to: CGPoint(x: r.minX + 3, y: r.maxY + 4)); c.addLine(to: CGPoint(x: r.minX + 8, y: r.maxY - 0.5)); c.closePath(); c.fillPath()
+                c.setFillColor(UIColor.white.cgColor)
+                for k in 0..<3 { c.fill(CGRect(x: r.minX + 3.5, y: r.minY + 3 + CGFloat(k) * 3, width: k == 2 ? 6 : 10, height: 1.3)) }
+            }
+        }
     }
 
     private func drawSelection(_ c: CGContext, _ view: CGRect) {

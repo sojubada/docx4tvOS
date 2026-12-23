@@ -11,6 +11,11 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     /// 문서가 그려지는 곳(하위 화면이 넣는다).
     private(set) var stage = UIView()
     private(set) var inTools = false
+    /// 메모 목록에서 고르는 중인가.
+    private(set) var inMemos = false
+    private var panel: MemoPanel!
+    private var stageEdge: NSLayoutConstraint!
+    private var memos: (rev: Int, list: [MemoThread])?
     private var saveTarget: FileLocation?
     private var saveReplaces = false
     private var autosave: Timer?
@@ -45,6 +50,21 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     /// 저장하기 전에 치던 글을 굳힌다.
     func commitEditing() {}
 
+    // 메모: 형식마다 다른 것만 하위 화면이 한다.
+    func loadMemos() -> [MemoThread] { [] }
+    /// 메모 목록이 바뀐 뒤(문서 위의 표시를 다시 그린다).
+    func memosChanged(_ l: [MemoThread]) {}
+    /// 커서가 놓인 메모.
+    var memoHere: String? { nil }
+    /// 새 메모가 달릴 곳을 보여 주는 말. 달 수 없으면 nil.
+    var memoTarget: String? { nil }
+    func memoGo(_ id: String) {}
+    func memoAdd(_ text: String, author: String) throws {}
+    func memoReply(_ thread: String, _ text: String, author: String) throws {}
+    func memoEdit(_ thread: String, _ item: String, _ text: String) throws {}
+    func memoDelete(_ thread: String, _ item: String) throws {}
+    func memoResolve(_ thread: String, _ on: Bool) throws {}
+
     // MARK: 화면
 
     override func viewDidLoad() {
@@ -56,13 +76,19 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         for l in [status, statusRight] { l.font = Theme.font(20, .semibold); l.textColor = Theme.dim; l.lineBreakMode = .byTruncatingTail }
         busy.font = Theme.font(30, .bold); busy.textColor = Theme.ink; busy.backgroundColor = .white; busy.textAlignment = .center
         busy.layer.cornerRadius = 12; busy.layer.masksToBounds = true; busy.isHidden = true
-        for v in [stage, bar!, foot, busy] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        panel = MemoPanel { [weak self] in self?.composeMemo() }
+        panel.isHidden = true
+        panel.onOpen = { [weak self] t in self?.memoMenu(t) }
+        panel.onFocus = { [weak self] t in guard let self, self.inMemos else { return }; self.memoGo(t.id) }
+        for v in [stage, panel!, bar!, foot, busy] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
         for v in [status, statusRight] { v.translatesAutoresizingMaskIntoConstraints = false; foot.addSubview(v) }
+        stageEdge = stage.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: bar.bottomAnchor), panel.bottomAnchor.constraint(equalTo: foot.topAnchor), panel.trailingAnchor.constraint(equalTo: view.trailingAnchor), panel.widthAnchor.constraint(equalToConstant: MemoPanel.width),
             bar.topAnchor.constraint(equalTo: view.topAnchor), bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor), bar.heightAnchor.constraint(equalToConstant: ToolbarView.height),
             stage.topAnchor.constraint(equalTo: bar.bottomAnchor), stage.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            stage.trailingAnchor.constraint(equalTo: view.trailingAnchor), stage.bottomAnchor.constraint(equalTo: foot.topAnchor),
+            stageEdge, stage.bottomAnchor.constraint(equalTo: foot.topAnchor),
             foot.leadingAnchor.constraint(equalTo: view.leadingAnchor), foot.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             foot.bottomAnchor.constraint(equalTo: view.bottomAnchor), foot.heightAnchor.constraint(equalToConstant: 38),
             status.leadingAnchor.constraint(equalTo: foot.leadingAnchor, constant: 40), status.centerYAnchor.constraint(equalTo: foot.centerYAnchor),
@@ -83,7 +109,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         bar.set(name: ref.name, dirty: isDirty)
         bar.refresh()
         status.text = statusText
-        statusRight.text = statusRightText + (inTools ? "   [도구] ◀▶ 고르기 · 재생/멈춤 또는 Esc = 문서로" : "   재생/멈춤·F10 = 도구")
+        syncMemos()
+        statusRight.text = statusRightText + (inMemos ? "   [메모] ▲▼ 고르기 · 가운데 = 답글·고치기 · ◀ 또는 Esc = 문서로" : inTools ? "   [도구] ◀▶ 고르기 · 재생/멈춤 또는 Esc = 문서로" : "   재생/멈춤·F10 = 도구")
     }
     private var toastWork: DispatchWorkItem?
     func toast(_ s: String, hold: Bool = false) {
@@ -98,12 +125,13 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     // MARK: 문서 ↔ 도구
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        if inMemos { return [panel.card(memoHere) ?? panel.cards.first ?? panel.addButton] }
         if inTools, let b = bar.last ?? bar.buttons.first(where: { $0.isEnabled }) { return [b] }
         return stage.subviews.first.map { [$0] } ?? [stage]
     }
     func setTools(_ on: Bool) {
         guard inTools != on else { return }
-        if on { commitEditing() }
+        if on { commitEditing(); inMemos = false }
         inTools = on
         if !on { bar.hideTip() }
         setNeedsFocusUpdate(); updateFocusIfNeeded()
@@ -114,8 +142,9 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         refresh()
         DiagLog.info(.ui, "mode", detail: "tools=\(on ? 1 : 0)")
     }
-    func intercepts(_ t: UIPress.PressType) -> Bool { presentedViewController == nil && (!inTools || t == .menu || t == .playPause) }
+    func intercepts(_ t: UIPress.PressType) -> Bool { presentedViewController == nil && (!(inTools || inMemos) || t == .menu || t == .playPause || (inMemos && t == .leftArrow)) }
     func remotePressBegan(_ t: UIPress.PressType) {
+        if inMemos { t == .playPause ? setTools(true) : focusMemos(false); return }
         if inTools { setTools(false); return }
         switch t {
         case .playPause: setTools(true)
@@ -129,6 +158,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         if KeyboardProfile.isModifierCode(code) { return true }
         let shortcut = KeyboardProfileStore.shared.isShortcut(m), shift = m.contains(.shift)
         if shortcut, let l = LatinKeyMap.latin(code: code, shift: false) {
+            if l == "m", m.contains(.alternate) { composeMemo(); return true }
             switch l {
             case "s": shift ? chooseSave() : save(); return true
             case "w": askClose(); return true
@@ -141,10 +171,24 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         switch code {
         case HIDKey.f1: showHelp(); return true
         case HIDKey.f10: setTools(!inTools); return true
+        case HIDKey.f4: inMemos ? showMemos(false) : focusMemos(true); return true
+        case HIDKey.f2 where shift: composeMemo(); return true
+        case HIDKey.escape where inMemos: focusMemos(false); return true
         case HIDKey.escape:
             if inTools { setTools(false) } else if !documentEscape() { setTools(true) }
             return true
         default: break
+        }
+        if inMemos {
+            switch code {
+            case HIDKey.up, HIDKey.down, HIDKey.tab: stepMemo(code == HIDKey.up || (code == HIDKey.tab && shift) ? -1 : 1); return true
+            case HIDKey.returnKey, HIDKey.keypadEnter, HIDKey.space: return false
+            case HIDKey.deleteForward, HIDKey.backspace:
+                if let c = panel.cards.first(where: { $0.isFocused }) { askDelete(c.thread) }
+                return true
+            case HIDKey.left: focusMemos(false); return true
+            default: if shortcut { break }; focusMemos(false)
+            }
         }
         if inTools {
             // 글자를 치면 바로 문서로 돌아가 입력한다. 방향키·Return 은 단추 고르기.
@@ -162,12 +206,135 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
 
     func pointerContentContains(_ w: CGPoint) -> Bool { stage.window != nil && presentedViewController == nil && stage.bounds.contains(stage.convert(w, from: nil)) }
     private func local(_ w: CGPoint) -> CGPoint { stage.convert(w, from: nil) }
-    func pointerDown(at p: CGPoint) { if inTools { setTools(false) }; contentDown(local(p)) }
+    func pointerDown(at p: CGPoint) { leaveSide(); contentDown(local(p)) }
     func pointerDrag(to p: CGPoint) { contentDrag(local(p)) }
     func pointerUp(at p: CGPoint) { contentUp(local(p)) }
     func pointerWheel(_ n: Int, at p: CGPoint) { contentWheel(n, local(p)) }
-    func pointerSecondary(at p: CGPoint) -> Bool { if inTools { setTools(false) }; contentSecondary(local(p)); return true }
+    func pointerSecondary(at p: CGPoint) -> Bool { leaveSide(); contentSecondary(local(p)); return true }
     var pointerSecondaryOutsideClicks: Bool { true }
+
+    private func leaveSide() { if inTools { setTools(false) }; if inMemos { focusMemos(false) } }
+
+    // MARK: 메모
+
+    var memoTools: [Tool] {
+        [Tool(id: "memoadd", icon: "ic.rv.memoadd", title: "메모 달기 (Shift+F2)", run: { [weak self] in self?.composeMemo() }),
+         Tool(id: "memos", icon: "ic.rv.memos", title: "메모 보기 (F4)", isOn: { [weak self] in self?.memosShown ?? false }, run: { [weak self] in guard let self else { return }; self.memosShown ? self.showMemos(false) : self.focusMemos(true) })]
+    }
+    var memoMenuItems: [(String, () -> Void)] {
+        [("메모 달기", { self.composeMemo() })] + (threads.first { $0.id == memoHere }.map { t in [("이 메모에 답글", { self.reply(t) })] } ?? [])
+    }
+    private(set) var memosShown = false
+    private var threads: [MemoThread] {
+        if let m = memos, m.rev == revision { return m.list }
+        let l = loadMemos()
+        let was = memos?.list
+        memos = (revision, l)
+        if was != l { memosChanged(l) }
+        return l
+    }
+    private func syncMemos() {
+        guard panel != nil else { return }
+        let l = threads
+        if memosShown {
+            let had = panel.cards.first { $0.isFocused }?.thread.id
+            panel.set(l)
+            panel.mark(memoHere)
+            if inMemos, let had, panel.card(had)?.isFocused != true, presentedViewController == nil { FocusDriver.shared.settle(on: { [weak self] in self.flatMap { $0.inMemos ? $0.panel.card(had) ?? $0.panel.cards.first ?? $0.panel.addButton : nil } }, in: self) }
+        } else if let t = l.first(where: { $0.id == memoHere }), let m = t.items.first {
+            status.text = "메모 — \(m.author): \(m.text.replacingOccurrences(of: "\n", with: " "))" + (t.items.count > 1 ? "  (답글 \(t.items.count - 1))" : "") + "   ·   " + (status.text ?? "")
+        }
+    }
+    func showMemos(_ on: Bool) {
+        guard memosShown != on else { return }
+        memosShown = on
+        panel.isHidden = !on
+        stageEdge.constant = on ? -MemoPanel.width : 0
+        view.layoutIfNeeded()
+        DiagLog.info(.ui, "memos", detail: "shown=\(on ? 1 : 0) n=\(threads.count)")
+        if !on, inMemos { focusMemos(false) } else { refresh() }
+    }
+    func focusMemos(_ on: Bool) {
+        if on { commitEditing(); showMemos(true); inTools = false; bar.hideTip() }
+        guard inMemos != on else { return }
+        let want = panel.card(memoHere)
+        inMemos = on
+        setNeedsFocusUpdate(); updateFocusIfNeeded()
+        FocusDriver.shared.settle(on: { [weak self] in
+            guard let self, self.inMemos == on else { return nil }
+            return on ? want ?? self.panel.cards.first ?? self.panel.addButton : self.preferredFocusEnvironments.first as? UIView
+        }, in: self)
+        refresh()
+    }
+    /// 메모 목록에 있는 동안 포커스가 옆으로 새지 않게 한다(나가는 길은 메뉴·왼쪽·Esc).
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        if inMemos, !FocusDriver.shared.isRequesting, let v = context.nextFocusedView, v.isDescendant(of: view), !v.isDescendant(of: panel) { return false }
+        return super.shouldUpdateFocus(in: context)
+    }
+    /// 마우스로 카드나 도구를 바로 누르면 상태도 따라간다.
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        guard panel != nil, let v = context.nextFocusedView else { return }
+        if v.isDescendant(of: panel), !inMemos { commitEditing(); inMemos = true; inTools = false; bar.hideTip(); refresh() }
+        else if v.isDescendant(of: bar), inMemos { inMemos = false; refresh() }
+    }
+    private func stepMemo(_ d: Int) {
+        let l = panel.stops
+        let at = l.firstIndex { $0.isFocused } ?? 0, to = min(max(0, at + d), l.count - 1)
+        FocusDriver.shared.settle(on: { l[to].window == nil ? nil : l[to] }, in: self)
+    }
+    private func attemptMemo(_ what: String, _ f: () throws -> Void) {
+        do { try f(); refresh(); DiagLog.info(.edit, "memo", detail: "\(what) n=\(threads.count) rev=\(revision)") }
+        catch { DiagLog.error(.edit, "memo failed", error: error, detail: what); message("메모를 남기지 못했습니다", error.localizedDescription) }
+    }
+    func composeMemo() {
+        commitEditing()
+        guard let at = memoTarget else { return toast("여기에는 메모를 달 수 없습니다") }
+        // 이미 메모가 있는 칸이면 답글로 잇는다(엑셀은 한 칸에 메모 하나).
+        MemoAuthor.ensure(self) { name in
+            self.present(MemoComposer(title: "메모 달기", quote: at) { t in
+                self.attemptMemo("add") { try self.memoAdd(t, author: name) }
+                self.showMemos(true); self.toast("메모를 달았습니다")
+            }, animated: true)
+        }
+    }
+    private func line(_ m: MemoItem) -> String { "\(m.author): \(m.text.replacingOccurrences(of: "\n", with: " ").prefix(70))" }
+    private func reply(_ t: MemoThread) {
+        MemoAuthor.ensure(self) { name in
+            self.present(MemoComposer(title: "답글", quote: t.items.last.map(self.line) ?? "") { x in
+                self.attemptMemo("reply") { try self.memoReply(t.id, x, author: name) }; self.toast("답글을 달았습니다")
+            }, animated: true)
+        }
+    }
+    private func editItem(_ t: MemoThread, _ m: MemoItem) {
+        present(MemoComposer(title: "메모 고치기", quote: m.author, text: m.text) { x in self.attemptMemo("edit") { try self.memoEdit(t.id, m.id, x) } }, animated: true)
+    }
+    private func askDelete(_ t: MemoThread) {
+        choose("메모를 지울까요?", t.items.first.map(line), [(t.items.count > 1 ? "답글까지 모두 지우기" : "지우기", { self.attemptMemo("delete") { try self.memoDelete(t.id, t.items[0].id) }; self.toast("지웠습니다 · 되돌리기 ⌘/Ctrl+Z") })])
+    }
+    /// 카드를 눌렀을 때.
+    func memoMenu(_ t: MemoThread) {
+        memoGo(t.id)
+        var l: [(String, () -> Void)] = [("답글 달기", { self.reply(t) })]
+        if t.canResolve { l.append((t.done ? "다시 열기" : "해결로 표시", { self.attemptMemo("resolve") { try self.memoResolve(t.id, !t.done) } })) }
+        l.append(("이 자리로 가기", { self.focusMemos(false); self.memoGo(t.id) }))
+        func pick(_ title: String, _ f: @escaping (MemoItem) -> Void) -> () -> Void {
+            t.items.count == 1 ? { f(t.items[0]) } : { self.choose(title, nil, t.items.map { m in (self.line(m), { f(m) }) }) }
+        }
+        l.append(("고치기", pick("어느 것을 고칠까요?") { self.editItem(t, $0) }))
+        l.append(("지우기", t.items.count == 1 ? { self.askDelete(t) } : pick("어느 것을 지울까요?") { m in
+            m.id == t.items[0].id ? self.askDelete(t) : self.attemptMemo("delete") { try self.memoDelete(t.id, m.id) }
+        }))
+        choose("메모", t.items.last.map(line), l)
+    }
+    private var greeted = false
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !greeted else { return }
+        greeted = true
+        // 의견이 달린 문서는 열자마자 보여 준다.
+        if !threads.isEmpty { showMemos(true) }
+    }
 
     // MARK: 저장
 

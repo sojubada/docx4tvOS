@@ -59,7 +59,7 @@ struct OfficePackage {
         var n = used.count + 1
         while used.contains("rId\(n)") { n += 1 }
         let node = XNode("Relationship", [("Id", "rId\(n)"),
-            ("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + type),
+            ("Type", type.contains("://") ? type : "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + type),
             ("Target", Self.relative(from: part, to: target))])
         d.root = d.root.with(children: d.root.children + [node])
         try zip.write(path, d.data())
@@ -76,6 +76,13 @@ struct OfficePackage {
         var kids = d.root.children.filter { !($0.local == "Override" && $0.attr("PartName") == "/" + part) }
         if let type { kids.append(XNode(d.root.prefix + "Override", [("PartName", "/" + part), ("ContentType", type)])) }
         d.root = d.root.with(children: kids)
+        try zip.write("[Content_Types].xml", d.data())
+    }
+    /// 확장자 기본 종류(vml 등).
+    mutating func setDefaultType(_ ext: String, _ type: String) throws {
+        var d = try xml("[Content_Types].xml")
+        guard !d.root.all("Default").contains(where: { ($0.attr("Extension") ?? "").lowercased() == ext }) else { return }
+        d.root = d.root.with(children: [XNode(d.root.prefix + "Default", [("Extension", ext), ("ContentType", type)])] + d.root.children)
         try zip.write("[Content_Types].xml", d.data())
     }
     func contentType(_ part: String) -> String? {

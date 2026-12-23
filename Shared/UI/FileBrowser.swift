@@ -261,6 +261,7 @@ final class HelpViewController: UIViewController, KeyCommandTarget {
         ("⌘/Ctrl + S", "저장 (처음엔 어디에 저장할지 물어봄)"), ("⌘/Ctrl + Shift + S", "다른 곳·다른 이름으로 저장"), ("⌘/Ctrl + Z · Y", "되돌리기 · 다시 하기"),
         ("⌘/Ctrl + C · X · V", "복사 · 오려 두기 · 붙이기"), ("⌘/Ctrl + B · I · U", "굵게 · 기울임 · 밑줄"), ("⌘/Ctrl + F", "찾기"), ("⌘/Ctrl + + · − · 0", "크게 · 작게 · 맞춤"),
         ("F10 · Esc", "도구 막대로 / 문서로"), ("⌘/Ctrl + W", "닫기"), ("한/영 · Shift+Space", "한글 ↔ 영문"),
+        ("Shift + F2", "메모 달기 (⌘/Ctrl + Alt + M)"), ("F4", "메모 목록 보기·감추기"),
         ("리모컨 재생/멈춤", "도구 막대"), ("리모컨 메뉴", "닫기"), ("마우스 오른쪽 단추", "그 자리의 메뉴")]
     override func viewDidLoad() {
         super.viewDidLoad()

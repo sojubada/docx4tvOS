@@ -2,7 +2,7 @@ import Foundation
 
 /// 글 편집기의 두뇌 — 화면을 모른다. 문서 앱의 본문, 발표 앱의 글상자, 계산 앱의 셀 입력줄이 같이 쓴다.
 final class TextEditorModel {
-    struct Snapshot { var blocks: [Block]; var anchor: Pos; var focus: Pos }
+    struct Snapshot { var blocks: [Block]; var anchor: Pos; var focus: Pos; var attachment: Any? }
 
     let dialect: TextDialect
     private(set) var blocks: [Block]
@@ -15,6 +15,8 @@ final class TextEditorModel {
     /// 구조(표·목록 번호 등)를 바꿀 때 따라 바뀌는 바깥 부분을 되돌리려고 쓴다.
     var onChange: (() -> Void)?
 
+    /// 글 밖의 것(메모 내용 등). 글과 함께 되돌려진다.
+    var attachment: Any?
     private var undoStack: [(Snapshot, Int)] = []
     private var redoStack: [(Snapshot, Int)] = []
     private var lastTyping: (time: Date, pos: Pos, count: Int)?
@@ -42,7 +44,7 @@ final class TextEditorModel {
 
     // MARK: 되돌리기
 
-    private var snapshot: Snapshot { Snapshot(blocks: blocks, anchor: anchor, focus: focus) }
+    private var snapshot: Snapshot { Snapshot(blocks: blocks, anchor: anchor, focus: focus, attachment: attachment) }
 
     private func checkpoint(typing: Bool = false) {
         let now = Date()
@@ -80,10 +82,20 @@ final class TextEditorModel {
         restore(s, r); return true
     }
     private func restore(_ s: Snapshot, _ r: Int) {
-        blocks = s.blocks; anchor = s.anchor; focus = s.focus; revision = r
+        blocks = s.blocks; anchor = clampTo(s.anchor, s.blocks); focus = clampTo(s.focus, s.blocks); attachment = s.attachment; revision = r
         paths = blocks.paragraphPaths()
         lastTyping = nil; pending = nil
         onChange?()
+    }
+
+    private func clampTo(_ p: Pos, _ b: [Block]) -> Pos { b.para(at: p.path).map { Pos(path: p.path, offset: min(p.offset, $0.length)) } ?? p }
+    /// 글자를 치는 것이 아닌 바꾸기(메모 자리 놓기 등). 한 번에 되돌려진다.
+    func transform(attachment a: Any?, _ f: ([Block]) -> [Block]) {
+        commit(); checkpoint()
+        blocks = f(blocks); attachment = a
+        paths = blocks.paragraphPaths()
+        anchor = clamp(anchor); focus = clamp(focus)
+        changed()
     }
 
     // MARK: 자리 옮기기

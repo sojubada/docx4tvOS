@@ -1,0 +1,62 @@
+until 새 문서
+tap 이 기기
+until 3-memo.docx
+tap 3-memo
+# 의견이 달린 문서는 메모 목록이 저절로 열린다
+until 오피스에서 단 메모입니다
+wait 1.5
+shot 01-open
+key ctrl+home
+wait 0.6
+key shift+f2
+until 메모에 쓸 이름
+field 0 홍길동
+tap 확인
+wait 1.2
+type dmlrus
+key enter
+type enfwo wnf
+wait 0.4
+shot 02-compose
+key ctrl+enter
+wait 1.8
+expect 의견
+expect 홍길동
+shot 03-added
+key f4
+wait 0.8
+shot 04-list
+key enter
+until 답글 달기
+tap 답글 달기
+wait 1.2
+type ekqrmf
+key ctrl+enter
+wait 1.8
+expect 답글
+key enter
+until 이 자리로 가기
+tap 해결로 표시
+wait 1.2
+expect 해결됨
+shot 05-reply
+key down
+wait 0.8
+key up
+wait 0.8
+key esc
+wait 0.8
+# 되돌리기 한 번이면 마지막 일만 풀리고, 다시 하면 돌아온다
+key ctrl+z
+wait 1
+key ctrl+y
+wait 1
+key f4 f4
+wait 1
+shot 06-hidden
+key ctrl+s
+until 사본으로 저장
+tap 사본으로 저장
+until 저장했습니다
+key ctrl+w
+until 최근 문서
