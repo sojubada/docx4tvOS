@@ -308,8 +308,8 @@ final class FlowView: UIView {
             guard let l = LatinKeyMap.latin(code: code, shift: false) else { return false }
             switch l {
             case "a": return after { model.selectAll() }
-            case "c": copy(); return true
-            case "x": return after { copy(); if model.hasSelection { model.deleteBackward() } }
+            case "c": copySelection(); return true
+            case "x": return after { copySelection(); if model.hasSelection { model.deleteBackward() } }
             case "v": return after { if shift { AppClipboard.text.map(model.paste) } else { pasteRich() } }
             case "z": return after { _ = shift ? model.redo() : model.undo() }
             case "y": return after { model.redo() }
@@ -333,7 +333,7 @@ final class FlowView: UIView {
             if model.hangulMode, let c = ch.first, ch.count == 1, let j = HangulComposer.jamo(forLatin: c) { model.jamo(j) } else { model.insert(ch) }
         }
     }
-    func copy() {
+    func copySelection() {
         guard model.hasSelection else { return }
         AppClipboard.set(text: model.selectedText, rich: model.fragment(), owner: model)
     }

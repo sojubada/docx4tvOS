@@ -171,7 +171,7 @@ final class DocumentViewController: EditorViewController {
     override func contentSecondary(_ p: CGPoint) {
         if !model.hasSelection { flow.pointerDown(p) }
         var l: [(String, () -> Void)] = []
-        if model.hasSelection { l += [("복사", { self.flow.copy() }), ("오려 두기", act { self.flow.copy(); self.model.deleteBackward() })] }
+        if model.hasSelection { l += [("복사", { self.flow.copySelection() }), ("오려 두기", act { self.flow.copySelection(); self.model.deleteBackward() })] }
         if AppClipboard.text != nil { l.append(("붙이기", act { self.flow.pasteRich() })) }
         if model.inTable { l += [("아래에 줄 추가", act { self.model.insertRowBelow() }), ("이 줄 지우기", act { self.model.deleteRow() })] }
         l += [("모두 고르기", act { self.model.selectAll() }), ("문단 모양", { self.pickStyle() }), ("글자 색", { self.pickColor() }), ("찾기·바꾸기", { self.findMenu() })]
