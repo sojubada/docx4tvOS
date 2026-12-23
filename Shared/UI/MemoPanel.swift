@@ -77,7 +77,9 @@ final class MemoCard: UIControl {
 /// 문서 오른쪽의 메모 목록.
 final class MemoPanel: UIView {
     static let width: CGFloat = 500
-    private let title = UILabel(), empty = UILabel(), scroll = UIScrollView(), stack = UIStackView()
+    private let title = UILabel(), empty = UILabel(), scroll = UIScrollView(), stack = UIStackView(), top = UIStackView()
+    /// 쓰고 있는 메모. 있으면 '메모 달기' 자리에 입력 칸이 놓인다.
+    private(set) var writer: MemoWriter?
     let addButton: RowButton
     private(set) var cards: [MemoCard] = []
     private(set) var threads: [MemoThread] = []
@@ -92,15 +94,16 @@ final class MemoPanel: UIView {
         empty.font = Theme.font(24, .medium); empty.textColor = Theme.dim; empty.numberOfLines = 0
         empty.text = "아직 메모가 없습니다.\n글이나 칸, 개체를 고르고 '메모 달기'를 누르면 의견을 남길 수 있습니다."
         stack.axis = .vertical; stack.spacing = 14
+        top.axis = .vertical; top.addArrangedSubview(addButton)
         scroll.clipsToBounds = true; scroll.showsVerticalScrollIndicator = false
         scroll.addSubview(stack); stack.translatesAutoresizingMaskIntoConstraints = false
-        for v in [title, addButton, scroll, empty] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
+        for v in [title, top, scroll, empty] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         NSLayoutConstraint.activate([
             title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24), title.topAnchor.constraint(equalTo: topAnchor, constant: 18), title.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
-            addButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20), addButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -40), addButton.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 12),
-            scroll.leadingAnchor.constraint(equalTo: leadingAnchor), scroll.trailingAnchor.constraint(equalTo: trailingAnchor), scroll.topAnchor.constraint(equalTo: addButton.bottomAnchor, constant: 10), scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            top.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20), top.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -40), top.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 12),
+            scroll.leadingAnchor.constraint(equalTo: leadingAnchor), scroll.trailingAnchor.constraint(equalTo: trailingAnchor), scroll.topAnchor.constraint(equalTo: top.bottomAnchor, constant: 10), scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: scroll.leadingAnchor, constant: 20), stack.widthAnchor.constraint(equalTo: scroll.widthAnchor, constant: -60), stack.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 8), stack.bottomAnchor.constraint(equalTo: scroll.bottomAnchor, constant: -30),
-            empty.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 26), empty.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -40), empty.topAnchor.constraint(equalTo: addButton.bottomAnchor, constant: 28),
+            empty.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 26), empty.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -40), empty.topAnchor.constraint(equalTo: top.bottomAnchor, constant: 28),
         ])
     }
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }
@@ -110,7 +113,7 @@ final class MemoPanel: UIView {
         threads = l
         let left = l.filter { !$0.done }.count
         title.text = l.isEmpty ? "메모" : "메모 \(l.count)" + (left < l.count ? "  (남은 것 \(left))" : "")
-        empty.isHidden = !l.isEmpty
+        empty.isHidden = !l.isEmpty || writer != nil
         for c in cards { c.removeFromSuperview() }
         cards = l.map { t in
             let c = MemoCard(t)
@@ -119,6 +122,14 @@ final class MemoPanel: UIView {
             stack.addArrangedSubview(c)
             return c
         }
+    }
+    func write(_ w: MemoWriter?) {
+        writer?.removeFromSuperview()
+        writer = w
+        if let w { top.addArrangedSubview(w) }
+        addButton.isHidden = w != nil
+        empty.isHidden = !threads.isEmpty || w != nil
+        layoutIfNeeded()
     }
     /// 커서가 놓인 메모를 밝히고 보이게 한다.
     func mark(_ id: String?) {
@@ -129,7 +140,7 @@ final class MemoPanel: UIView {
         let r = stack.convert(c.frame, to: scroll)
         scroll.scrollRectToVisible(CGRect(x: 0, y: r.minY - 12, width: 1, height: min(r.height + 24, scroll.bounds.height)), animated: true)
     }
-    var stops: [UIView] { [addButton] + cards }
+    var stops: [UIView] { let first: UIView = writer.map { $0.flow as UIView } ?? addButton; return [first] + (cards as [UIView]) }
     var holdsFocus: Bool { stops.contains { $0.isFocused } }
     func card(_ id: String?) -> MemoCard? { cards.first { $0.thread.id == id } }
     func wheel(_ n: Int) {
@@ -138,118 +149,86 @@ final class MemoPanel: UIView {
     }
 }
 
-/// 메모 쓰기 창. 문서에서 치던 방식 그대로(한글 두벌식·여러 줄·마우스).
-final class MemoComposer: UIViewController, KeyCommandTarget, PointerContentTarget {
-    private let heading: String, quote: String, done: (String) -> Void
+/// 메모 목록 안의 입력 칸. 문서를 가리지 않고, 문서에서 치던 방식 그대로 쓴다(한글 두벌식·여러 줄·마우스).
+final class MemoWriter: UIView {
+    let flow: FlowView
     private let model: TextEditorModel
-    private let flow: FlowView
-    private let box = UIView(), hint = UILabel()
-    private var buttons: [RowButton] = []
-    private var onButtons = false
+    private let quoteLabel = UILabel(), box = UIView(), hint = UILabel()
+    private(set) var buttons: [RowButton] = []
     private static var hangul = true
+    /// 남기기를 눌렀을 때(빈 글은 부르지 않는다).
+    var onDone: ((String) -> Void)?
+    /// 취소를 눌렀을 때.
+    var onCancel: (() -> Void)?
+    /// 가운데 단추·'리모컨으로 쓰기': 시스템 입력 창을 띄운다.
+    var onSystem: ((String) -> Void)?
+    /// 포커스를 옮겨 달라는 말.
+    var onFocus: ((UIView) -> Void)?
 
-    init(title: String, quote: String, text: String = "", done: @escaping (String) -> Void) {
-        heading = title; self.quote = quote; self.done = done
-        let d = PlainDialect(size: 15)
+    init(title: String, quote: String, text: String = "") {
+        let d = PlainDialect(size: 13)
         model = TextEditorModel(blocks: d.blocks(text), dialect: d)
-        flow = FlowView(model: model, geometry: .init(width: 540, height: nil, insets: UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)), style: .box, labels: nil)
-        super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .overFullScreen; modalTransitionStyle = .crossDissolve
+        flow = FlowView(model: model, geometry: .init(width: 220, height: nil, insets: UIEdgeInsets(top: 7, left: 8, bottom: 7, right: 8)), style: .box, labels: nil)
+        super.init(frame: .zero)
         model.hangulMode = Self.hangul
         model.moveToDocumentEdge(end: true, extend: false)
-    }
-    required init?(coder: NSCoder) { fatalError("쓰지 않음") }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = UIColor.black.withAlphaComponent(0.55)
-        let plate = UIView(); plate.backgroundColor = Theme.panel; plate.layer.cornerRadius = max(14, Theme.radius)
-        let t = UILabel(), q = UILabel()
-        t.text = heading; t.font = Theme.font(36, .heavy); t.textColor = Theme.text
-        q.text = quote; q.font = Theme.font(23, .medium); q.textColor = Theme.accent; q.numberOfLines = 2
-        hint.font = Theme.font(21, .semibold); hint.textColor = Theme.dim
-        box.backgroundColor = .white; box.layer.cornerRadius = 10; box.clipsToBounds = true; box.layer.borderColor = Theme.accent.cgColor
+        let t = UILabel()
+        t.text = title; t.font = Theme.font(26, .heavy); t.textColor = Theme.text
+        quoteLabel.font = Theme.font(20, .bold); quoteLabel.textColor = Theme.accent; quoteLabel.numberOfLines = 2; self.quote = quote; quoteLabel.text = quote
+        hint.font = Theme.font(18, .semibold); hint.textColor = Theme.dim; hint.numberOfLines = 2
+        box.backgroundColor = .white; box.layer.cornerRadius = min(Theme.radius, 10); box.clipsToBounds = true; box.layer.borderColor = Theme.accent.cgColor
         flow.zoom = 2; flow.onMove = { [weak self] in self?.refresh() }
-        box.addSubview(flow); flow.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([flow.leadingAnchor.constraint(equalTo: box.leadingAnchor), flow.trailingAnchor.constraint(equalTo: box.trailingAnchor), flow.topAnchor.constraint(equalTo: box.topAnchor), flow.bottomAnchor.constraint(equalTo: box.bottomAnchor)])
-        buttons = [RowButton(icon: "ic.rv.accept", title: "남기기", detail: "⌘/Ctrl+Enter", height: 66) { [weak self] in self?.finish() },
-                   RowButton(icon: "ic.tl.keyboard", title: "리모컨으로 쓰기", height: 66) { [weak self] in self?.system() },
-                   RowButton(icon: "ic.fl.close", title: "취소", detail: "Esc", height: 66) { [weak self] in self?.cancel() }]
-        let row = UIStackView(arrangedSubviews: buttons); row.spacing = 20; row.distribution = .fillEqually
-        view.addSubview(plate); plate.translatesAutoresizingMaskIntoConstraints = false
-        for v in [t, q, box, hint, row] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; plate.addSubview(v) }
+        box.addSubview(flow)
+        buttons = [RowButton(icon: "ic.rv.accept", title: "남기기", height: 56) { [weak self] in self?.finish() },
+                   RowButton(icon: "ic.fl.close", title: "취소", height: 56) { [weak self] in self?.onCancel?() },
+                   RowButton(icon: "ic.tl.keyboard", title: "리모컨으로 쓰기", height: 56) { [weak self] in self?.system() }]
+        for b in buttons { b.titleLabel.font = Theme.font(24, .bold) }
+        let row = UIStackView(arrangedSubviews: Array(buttons[0...1])); row.spacing = 12; row.distribution = .fillEqually
+        let s = UIStackView(arrangedSubviews: [t, quoteLabel, box, hint, row, buttons[2]]); s.axis = .vertical; s.spacing = 9
+        addSubview(s)
+        for v in [s, flow] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
-            plate.centerXAnchor.constraint(equalTo: view.centerXAnchor), plate.centerYAnchor.constraint(equalTo: view.centerYAnchor), plate.widthAnchor.constraint(equalToConstant: 1160),
-            t.topAnchor.constraint(equalTo: plate.topAnchor, constant: 32), t.leadingAnchor.constraint(equalTo: plate.leadingAnchor, constant: 40), t.trailingAnchor.constraint(equalTo: plate.trailingAnchor, constant: -40),
-            q.topAnchor.constraint(equalTo: t.bottomAnchor, constant: 8), q.leadingAnchor.constraint(equalTo: t.leadingAnchor), q.trailingAnchor.constraint(equalTo: t.trailingAnchor),
-            box.topAnchor.constraint(equalTo: q.bottomAnchor, constant: 18), box.leadingAnchor.constraint(equalTo: t.leadingAnchor), box.widthAnchor.constraint(equalToConstant: 1080), box.heightAnchor.constraint(equalToConstant: 320),
-            hint.topAnchor.constraint(equalTo: box.bottomAnchor, constant: 12), hint.leadingAnchor.constraint(equalTo: t.leadingAnchor),
-            row.topAnchor.constraint(equalTo: hint.bottomAnchor, constant: 20), row.leadingAnchor.constraint(equalTo: t.leadingAnchor), row.trailingAnchor.constraint(equalTo: t.trailingAnchor), row.bottomAnchor.constraint(equalTo: plate.bottomAnchor, constant: -34),
+            s.leadingAnchor.constraint(equalTo: leadingAnchor), s.trailingAnchor.constraint(equalTo: trailingAnchor), s.topAnchor.constraint(equalTo: topAnchor), s.bottomAnchor.constraint(equalTo: bottomAnchor),
+            box.heightAnchor.constraint(equalToConstant: 230),
+            flow.leadingAnchor.constraint(equalTo: box.leadingAnchor), flow.trailingAnchor.constraint(equalTo: box.trailingAnchor), flow.topAnchor.constraint(equalTo: box.topAnchor), flow.bottomAnchor.constraint(equalTo: box.bottomAnchor),
         ])
         refresh()
     }
-    override var preferredFocusEnvironments: [UIFocusEnvironment] { onButtons ? [buttons[0]] : [flow] }
+    required init?(coder: NSCoder) { fatalError("쓰지 않음") }
+
+    var quote = "" { didSet { if quote != oldValue { quoteLabel.text = quote } } }
+    var text: String { model.commit(); return model.plainText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// 버리면 아까운 글이 있는가.
+    var hasDraft: Bool { model.commit(); return model.isDirty && !text.isEmpty }
+    /// 지금 글을 받는 중인가(테두리).
+    var active = false { didSet { box.layer.borderWidth = active ? 5 : 0; if !active { model.commit(); Self.hangul = model.hangulMode }; refresh() } }
+    private var onButtons: Bool { buttons.contains { $0.isFocused } }
+
     private func refresh() {
-        box.layer.borderWidth = onButtons ? 0 : 5
-        hint.text = "\(model.hangulMode ? "가 한글" : "A 영문")   ·   Enter = 줄 바꿈   ·   Tab = 단추로   ·   가운데 단추 = 리모컨으로 쓰기"
+        guard !buttons.isEmpty else { return }
+        hint.text = active ? "\(model.hangulMode ? "가 한글" : "A 영문") · Enter 줄 바꿈 · Tab 단추\n⌘/Ctrl+Enter 남기기 · Esc 문서로" : "쓰던 메모입니다. F4 를 누르거나 여기를 눌러 이어 쓰십시오."
     }
-    private func toButtons(_ on: Bool) {
-        onButtons = on; model.commit()
-        FocusDriver.shared.settle(on: { [weak self] in self.map { on ? $0.buttons[0] : $0.flow } }, in: self)
-        refresh()
-    }
-    private func close(_ then: (() -> Void)? = nil) { Self.hangul = model.hangulMode; dismiss(animated: true) { then?() } }
-    private func finish() {
-        model.commit()
-        let t = model.plainText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { hint.text = "내용을 적어 주십시오"; return }
-        let f = done
-        close { f(t) }
-    }
-    private func cancel() {
-        model.commit()
-        guard model.isDirty else { return close() }
-        choose("쓰던 메모를 버릴까요?", nil, [("버리기", { self.close() })], cancel: "계속 쓰기")
-    }
-    private func system() {
-        ask(heading, "블루투스 키보드가 있으면 창에 바로 칠 수 있습니다.", fields: [("내용", model.plainText.replacingOccurrences(of: "\n", with: " "), false)]) { v in
-            self.model.selectAll(); if v[0].isEmpty { self.model.deleteBackward() } else { self.model.paste(v[0]) }
-            self.toButtons(true)
-        }
-    }
+    private func finish() { let t = text; if t.isEmpty { hint.text = "내용을 적어 주십시오" } else { Self.hangul = model.hangulMode; onDone?(t) } }
+    private func system() { model.commit(); onSystem?(model.plainText) }
+    func replace(_ t: String) { model.selectAll(); if t.isEmpty { model.deleteBackward() } else { model.paste(t) } }
 
-    // MARK: 입력
-
-    func handleKey(code: Int, modifiers m: UIKeyModifierFlags) -> Bool {
-        if KeyboardProfile.isModifierCode(code) { return true }
+    func handleKey(_ code: Int, _ m: UIKeyModifierFlags) -> Bool {
         let sc = KeyboardProfileStore.shared.isShortcut(m), sh = m.contains(.shift)
         if sc, code == HIDKey.returnKey || code == HIDKey.keypadEnter { finish(); return true }
-        if code == HIDKey.escape { if onButtons { toButtons(false) } else { cancel() }; return true }
-        if code == HIDKey.tab { toButtons(!onButtons); return true }
+        if code == HIDKey.tab { onFocus?(onButtons ? flow : buttons[0]); return true }
         if onButtons {
             if [HIDKey.left, HIDKey.right, HIDKey.returnKey, HIDKey.keypadEnter, HIDKey.space].contains(code) { return false }
-            toButtons(false)
-            if code == HIDKey.up || code == HIDKey.down { return true }
+            if code == HIDKey.down { onFocus?(buttons[2]); return true }
+            if code == HIDKey.up { onFocus?(buttons[2].isFocused ? buttons[0] : flow); return true }
+            onFocus?(flow)      // 글자를 치면 바로 입력 칸으로
         }
         if sc, let l = LatinKeyMap.latin(code: code, shift: false), !["a", "c", "x", "v", "z", "y"].contains(l) { return true }
         return flow.handleKey(code, shift: sh, alt: m.contains(.alternate), shortcut: sc)
     }
-    func pointerContentContains(_ w: CGPoint) -> Bool { presentedViewController == nil && box.bounds.contains(box.convert(w, from: nil)) }
-    func pointerDown(at p: CGPoint) { if onButtons { toButtons(false) }; flow.pointerDown(flow.convert(p, from: nil)) }
-    func pointerDrag(to p: CGPoint) { flow.pointerDrag(flow.convert(p, from: nil)) }
-    func pointerUp(at p: CGPoint) {}
-    func pointerWheel(_ n: Int, at p: CGPoint) { flow.scroll(by: CGFloat(-n) * 60) }
-    func pointerSecondary(at p: CGPoint) -> Bool { true }
+    func inBox(_ w: CGPoint) -> Bool { window != nil && box.bounds.contains(box.convert(w, from: nil)) }
+
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        if presses.contains(where: { $0.type == .menu }) { cancel(); return }
         if flow.isFocused, presses.contains(where: { $0.type == .select }) { system(); return }
         super.pressesBegan(presses, with: event)
-    }
-    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) { if !presses.contains(where: { $0.type == .menu }) { super.pressesEnded(presses, with: event) } }
-    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
-        super.didUpdateFocus(in: context, with: coordinator)
-        guard let v = context.nextFocusedView else { return }
-        let b = buttons.contains { v === $0 }
-        if b != onButtons, b || v === flow { onButtons = b; refresh() }
     }
 }

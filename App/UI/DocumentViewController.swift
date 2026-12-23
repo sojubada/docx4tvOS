@@ -72,6 +72,7 @@ final class DocumentViewController: EditorViewController {
         let r = p.word(at: model.focus.offset), w = r.isEmpty ? "" : p.ns.substring(with: NSRange(location: r.lowerBound, length: r.count))
         return w.isEmpty ? "커서가 있는 문단" : "‘\(w)’"
     }
+    override func memoPin() -> () -> Void { let a = model.anchor, f = model.focus; return { self.model.setSelection(anchor: a, focus: f) } }
     override func memoGo(_ id: String) {
         guard let m = flow.marks.first(where: { $0.id == id }) else { return }
         model.setSelection(anchor: m.from, focus: m.to); flow.reveal()

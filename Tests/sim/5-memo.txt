@@ -9,16 +9,28 @@ shot 01-open
 key ctrl+home
 wait 0.6
 key shift+f2
-until 메모에 쓸 이름
-field 0 홍길동
-tap 확인
-wait 1.2
+wait 1
 type dmlrus
 key enter
-type enfWo wnf
+# 문서로 나갔다 와도 쓰던 글이 남는다
+key esc
+wait 0.8
+key f4
+wait 0.8
+type enfWo
+key esc
+wait 0.8
+click 1670 330
+wait 0.6
+key ctrl+end
+key space
+type wnf
 wait 0.4
 shot 02-compose
 key ctrl+enter
+until 메모에 쓸 이름
+field 0 홍길동
+tap 확인
 wait 1.8
 expect 의견
 expect 홍길동

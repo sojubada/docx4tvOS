@@ -5,6 +5,8 @@ import UIKit
 protocol PointerContentTarget: AnyObject {
     /// 창 좌표 point 가 이 화면이 직접 받는 영역인가.
     func pointerContentContains(_ windowPoint: CGPoint) -> Bool
+    /// 휠을 이 화면이 직접 받는 영역인가(기본은 누르는 영역과 같다).
+    func pointerWheelContains(_ windowPoint: CGPoint) -> Bool
     func pointerDown(at windowPoint: CGPoint)
     func pointerDrag(to windowPoint: CGPoint)
     func pointerUp(at windowPoint: CGPoint)
@@ -16,6 +18,7 @@ protocol PointerContentTarget: AnyObject {
 }
 
 extension PointerContentTarget {
+    func pointerWheelContains(_ windowPoint: CGPoint) -> Bool { pointerContentContains(windowPoint) }
     var pointerSecondaryOutsideClicks: Bool { false }
 }
 
@@ -210,7 +213,7 @@ final class PointerController {
 
     private func wheel(_ notches: Int) {
         guard !FocusDriver.shared.isTransitioning, let controller = FocusDriver.shared.topController else { return }
-        if let content = controller as? PointerContentTarget, content.pointerContentContains(position) {
+        if let content = controller as? PointerContentTarget, content.pointerWheelContains(position) {
             content.pointerWheel(notches, at: position)
             return
         }
