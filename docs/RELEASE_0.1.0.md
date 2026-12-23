@@ -1,4 +1,4 @@
-# docx4tvOS 0.1.0 — 첫 릴리즈
+# docx4tvOS 0.1.0 — 첫 릴리즈 (메모 기능 포함)
 
 ## 들어간 것
 
@@ -7,6 +7,7 @@
 | 쪽 보기에서 바로 입력, 글자·문단 서식, 표 칸·줄, 찾기·바꾸기 | `App/Core/WordDocument.swift`, `App/UI/DocumentViewController.swift` |
 | 이 기기·WebDAV·FTP 열기와 안전 저장(.bak) | `Shared/Remote/{FileStore,RemoteClients,WebDAVClient}.swift` |
 | 키보드(한글 두벌식)·X1 마우스·리모컨 | `Shared/Input/`, `Shared/UI/EditorViewController.swift` |
+| 메모 달기·답글·고치기·지우기, 목록 | `App/Core/WordMemos.swift`, `Shared/UI/MemoPanel.swift` |
 | 복구본·저장 검증·진단 | `Shared/UI/EditorViewController.swift`, `Shared/Diag/` |
 
 ## 시뮬레이터에서 확인한 것 (tvOS 16.4)
@@ -20,6 +21,8 @@
 - [ ] X1 마우스 중계기 연결
 - [ ] 실제 NAS 의 WebDAV·FTP 열기와 저장
 - [ ] 머리말·글상자·도형이 있는 실제 문서: 저장 뒤 PC 워드에서 그대로인지
+
+- [ ] 메모: 애플TV에서 단 메모·답글이 PC 오피스에서 메모로 보이는지, PC 에서 단 메모가 애플TV에서 보이는지 (LibreOffice·python 으로만 확인했고 실제 MS 오피스로는 확인하지 못함)
 
 ## 문제가 생기면
 

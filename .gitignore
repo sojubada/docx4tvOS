@@ -8,3 +8,4 @@ Fonts/
 *.tipa
 Tests/fixtures/*
 out/
+!Tests/fixtures/3-memo.*
