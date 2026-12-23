@@ -7,6 +7,7 @@ on:
       device: {description: "실기기용 tipa", type: boolean, default: true}
       runtime: {description: "시뮬레이터 tvOS 판(16.4 = 실기기 16.6 에 가장 가까움)", type: string, default: "16.4"}
       only: {description: "돌릴 시나리오(정규식, 비면 전부)", type: string, default: ""}
+      runner: {description: "맥 서버(배정이 안 되면 macos-15-intel)", type: string, default: "macos-15"}
       release: {description: "릴리즈로 공개", type: boolean, default: false}
       note: {description: "릴리즈 노트", type: string, default: ""}
 permissions: {contents: read}
@@ -15,7 +16,7 @@ env: {APP: docx4tvOS, EXT: docx, XCODE: /Applications/Xcode_16.4.app}
 jobs:
   sim:
     if: inputs.sim
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +30,7 @@ jobs:
         with: {path: Fonts, key: "fonts-${{ hashFiles('tools/ci/fetch-fonts.sh') }}"}
       - uses: actions/cache@v4
         if: hashFiles('tools/engine.sh') != ''
-        with: {path: prebuilt/sim, key: "engine-sim-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
+        with: {path: prebuilt/sim, key: "engine-sim-${{ runner.arch }}-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
       - name: 짓기
         id: build
         run: bash tools/ci/build.sh sim "$APP"
@@ -57,7 +58,7 @@ jobs:
   device:
     needs: sim
     if: ${{ !cancelled() && inputs.device && (needs.sim.result == 'success' || needs.sim.result == 'skipped') }}
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     permissions: {contents: write}
     steps:

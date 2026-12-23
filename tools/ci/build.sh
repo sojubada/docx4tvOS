@@ -2,12 +2,12 @@
 # 앱을 짓는다: build.sh sim|device 앱이름.  .app 경로를 app-path.txt 에 남긴다.
 set -euo pipefail
 KIND=$1; NAME=$2
-if [ "$KIND" = sim ]; then SDK=appletvsimulator; DEST='generic/platform=tvOS Simulator'; else SDK=appletvos; DEST='generic/platform=tvOS'; fi
+if [ "$KIND" = sim ]; then SDK=appletvsimulator; ARCH=$(uname -m); DEST='generic/platform=tvOS Simulator'; else SDK=appletvos; ARCH=arm64; DEST='generic/platform=tvOS'; fi
 bash tools/ci/fetch-fonts.sh Fonts > /dev/null
 [ -x tools/engine.sh ] && bash tools/engine.sh "$KIND"
 xcodegen generate -q
 xcodebuild -project "$NAME.xcodeproj" -scheme "$NAME" -configuration Release -sdk "$SDK" -destination "$DEST" -derivedDataPath "build-$KIND" \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || {
+  ARCHS=$ARCH ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || {
     grep -E "error:|Undefined symbol|ld: " build.log | sort -u | head -60; tail -15 build.log; exit 1; }
 grep -E "\.swift:.*warning:" build.log | sort -u | head -20 || true
 find "build-$KIND/Build/Products/Release-$SDK" -maxdepth 1 -name '*.app' | head -1 > app-path.txt
