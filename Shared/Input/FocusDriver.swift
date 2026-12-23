@@ -135,6 +135,21 @@ final class FocusDriver {
         return moved
     }
 
+    /// 확실히 옮긴다. 리모컨 누름을 처리하는 도중이나 알림창이 막 닫힌 뒤에는 포커스 엔진이 요청을 흘려버린다
+    /// (2026-12-23 시뮬레이터: 재생/멈춤으로 도구 막대에 가면 포커스가 문서에 남음). 다음 차례로 미루고, 옮겨질 때까지 몇 번 더 청한다.
+    func settle(on target: @escaping () -> UIView?, in controller: UIViewController, tries: Int = 6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tries == 6 ? 0 : 0.12)) { [weak controller] in
+            guard let controller, controller.presentedViewController == nil, let v = target() else { return }
+            if self.focusedView === v || (self.focusedView?.isDescendant(of: v) ?? false) { return }
+            self.isRequesting = true
+            if let fs = UIFocusSystem.focusSystem(for: controller.view) { fs.requestFocusUpdate(to: v); fs.updateFocusIfNeeded() }
+            self.isRequesting = false
+            if self.focusedView === v { return }
+            if tries > 1 { self.settle(on: target, in: controller, tries: tries - 1) }
+            else { DiagLog.warn(.input, "focus not settled", detail: "target=\(type(of: v)) focused=\(self.focusedView.map { "\(type(of: $0))" } ?? "-") tries=6") }
+        }
+    }
+
     /// 그 컨트롤러 클래스에 "요청한 뷰가 있으면 그것을, 없으면 원래대로" 를 돌려주는 재정의를 건다.
     /// 클래스마다 한 번. 물려받은 메서드면 그 클래스에 **추가**하고(부모는 그대로), 자기 것이면 바꾼다.
     private func installOverride(_ cls: AnyClass) {
@@ -267,6 +282,11 @@ final class FocusDriver {
     func cancelOrBack() {
         guard let controller = topController else { return }
         if let alert = controller as? UIAlertController {
+            // 뜨는 도중에 닫으라고 하면 UIKit 이 흘려버린다(창이 그대로 남음). 다 뜬 뒤에 닫는다.
+            if alert.isBeingPresented {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak alert] in if let alert, self.topController === alert { self.cancelOrBack() } }
+                return
+            }
             if let cancel = alert.actions.first(where: { $0.style == .cancel }) {
                 trigger(cancel, in: alert)
             } else {
@@ -288,6 +308,10 @@ final class FocusDriver {
     func trigger(_ action: UIAlertAction, in alert: UIAlertController) {
         DiagLog.info(.input, "alert action", detail: "title=\(action.title ?? "-") enabled=\(action.isEnabled ? 1 : 0)")
         guard action.isEnabled else { return }
+        if alert.isBeingPresented {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { if self.topController === alert { self.trigger(action, in: alert) } }
+            return
+        }
         // UIKit 이 부르는 바로 그 handler. 창이 닫힌 뒤 부르는 것이 시스템 순서와 같다.
         // 비공개 키라 블록이 아닌 것이 오면 부르지 않는다(부르면 바로 죽는다).
         var handler: Any? = SafeValueForKey(action, "handler")

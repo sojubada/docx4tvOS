@@ -28,7 +28,7 @@
 {
 "name": "아래로 읽기",
 "press": "down",
-"times": 3,
+"times": 7,
 "waitFor": "2 / 3쪽",
 "shot": "r2-down"
 },
@@ -47,14 +47,15 @@
 "name": "도구 막대로",
 "press": "playPause",
 "waitFor": "[도구]",
-"focus": "*",
+"focus": "저장",
 "shot": "r3-tools"
 },
 {
 "name": "도구 고르기",
 "press": "right",
-"times": 2,
-"focus": "*"
+"times": 1,
+"focus": "문단 모양",
+"shot": "r3b-tools"
 },
 {
 "name": "메뉴 단추: 문서로",

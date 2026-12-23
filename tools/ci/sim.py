@@ -47,7 +47,13 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
     if len(sys.argv) > 4 and not re.search(sys.argv[4], name): continue
     steps = [l.strip() for l in open(sc, encoding="utf-8") if l.strip() and not l.startswith("#")]
     shutil.rmtree(ap, ignore_errors=True)
-    sim("launch", "--terminate-running-process", U, bid, "-keyboard.setupOffered", "YES", "-autopilot", ";".join(steps))
+    # 끄자마자 다시 켜면 tvOS 26 시뮬레이터가 앱을 뒤에 둔 채로 두는 일이 있다. 쉬었다 켜고, 첫 결과가 안 오면 한 번 더 켠다.
+    for go in range(3):
+        sim("terminate", U, bid, check=False); time.sleep(3)
+        sim("launch", U, bid, "-keyboard.setupOffered", "YES", "-autopilot", ";".join(steps))
+        wait = time.time() + 25
+        while time.time() < wait and not os.path.exists(f"{ap}/result.txt"): time.sleep(0.3)
+        if os.path.exists(f"{ap}/result.txt"): break
     end = time.time() + 60 + 4 * len(steps)
     while time.time() < end and not os.path.exists(f"{ap}/done"):
         for r in glob.glob(f"{ap}/*.req"):

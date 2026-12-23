@@ -107,6 +107,10 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         inTools = on
         if !on { bar.hideTip() }
         setNeedsFocusUpdate(); updateFocusIfNeeded()
+        FocusDriver.shared.settle(on: { [weak self] in
+            guard let self, self.inTools == on else { return nil }
+            return self.preferredFocusEnvironments.first as? UIView
+        }, in: self)
         refresh()
         DiagLog.info(.ui, "mode", detail: "tools=\(on ? 1 : 0)")
     }
