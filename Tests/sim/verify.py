@@ -17,3 +17,4 @@ def memo():
     d = docx.Document(f"{o}/files/3-memo (편집).docx"); return [(c.author, c.text) for c in d.comments]
 ck("메모와 답글", lambda: ("홍길동", "의견\n둘째 줄") in memo() and ("홍길동", "답글") in memo() and ("김검토", "오피스에서 단 메모입니다") in memo())
 ck("답글 연결·해결 표시", lambda: (lambda x: x.count("paraIdParent") == 1 and x.count('done="1"') == 2)(zipfile.ZipFile(f"{o}/files/3-memo (편집).docx").read("word/commentsExtended.xml").decode()))
+ck("목록에서 친 글자가 본문에 없음", lambda: "zzz" not in t(f"{o}/files/3-memo (편집).docx") and "애플TV에서 문서" in t(f"{o}/files/3-memo (편집).docx"))

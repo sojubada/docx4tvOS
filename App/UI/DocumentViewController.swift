@@ -75,7 +75,7 @@ final class DocumentViewController: EditorViewController {
     override func memoPin() -> () -> Void { let a = model.anchor, f = model.focus; return { self.model.setSelection(anchor: a, focus: f) } }
     override func memoGo(_ id: String) {
         guard let m = flow.marks.first(where: { $0.id == id }) else { return }
-        model.setSelection(anchor: m.from, focus: m.to); flow.reveal()
+        model.setSelection(anchor: m.from, focus: m.from); flow.reveal()      // 고르지 않는다: 이어서 친 글자가 본문을 지우지 않게
     }
     override func memoAdd(_ text: String, author: String) throws { memo.add(text, author: author) }
     override func memoReply(_ thread: String, _ text: String, author: String) throws { memo.reply(thread, text, author: author) }

@@ -139,7 +139,10 @@ final class FocusDriver {
     /// (2026-12-23 시뮬레이터: 재생/멈춤으로 도구 막대에 가면 포커스가 문서에 남음). 다음 차례로 미루고, 옮겨질 때까지 몇 번 더 청한다.
     func settle(on target: @escaping () -> UIView?, in controller: UIViewController, tries: Int = 6) {
         DispatchQueue.main.asyncAfter(deadline: .now() + (tries == 6 ? 0 : 0.12)) { [weak controller] in
-            guard let controller, controller.presentedViewController == nil, let v = target() else { return }
+            guard let controller else { return }
+            // 메뉴에서 고른 직후에는 그 창이 아직 닫히는 중이다. 포기하지 말고 닫힌 뒤에 옮긴다.
+            if controller.presentedViewController != nil { if tries > 1 { self.settle(on: target, in: controller, tries: tries - 1) }; return }
+            guard let v = target() else { return }
             if self.focusedView === v || (self.focusedView?.isDescendant(of: v) ?? false) { return }
             self.isRequesting = true
             if let fs = UIFocusSystem.focusSystem(for: controller.view) { fs.requestFocusUpdate(to: v); fs.updateFocusIfNeeded() }

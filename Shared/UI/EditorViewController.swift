@@ -18,6 +18,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     private enum Draft { case add(pin: () -> Void, rev: Int, quote: String), reply(String), edit(String, String) }
     private var draft: (what: Draft, fromList: Bool)?
     private var pressInWriter = false
+    /// 입력 칸을 막 열었을 때는 메뉴가 닫히며 되돌아오는 포커스에 밀리지 않는다.
+    private var writerHeldUntil: CFTimeInterval = 0
     private var panel: MemoPanel!
     private var stageEdge: NSLayoutConstraint!
     private var memos: (rev: Int, list: [MemoThread])?
@@ -201,7 +203,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
                 if let c = panel.cards.first(where: { $0.isFocused }) { askDelete(c.thread) }
                 return true
             case HIDKey.left: focusMemos(false); return true
-            default: if shortcut { break }; focusMemos(false)
+            // 목록에서 친 글자가 문서로 들어가 본문을 덮어쓰지 않게 한다.
+            default: if shortcut { break }; return true
             }
         }
         if inTools {
@@ -307,7 +310,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         if v.isDescendant(of: panel) {
             if !inMemos { commitEditing(); inMemos = true; inTools = false; bar.hideTip(); refresh() }
             let w = panel.writer.map { v.isDescendant(of: $0) } ?? false
-            if w != inWriter { inWriter = w; refresh() }
+            if inWriter, !w, CACurrentMediaTime() < writerHeldUntil { settleWriter() }
+            else if w != inWriter { inWriter = w; refresh() }
         }
         else if v.isDescendant(of: bar), inMemos { inMemos = false; refresh() }
     }
@@ -349,13 +353,16 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     private func focusWriter(button: Bool = false) {
         guard let w = panel.writer else { return }
         commitEditing(); showMemos(true); inTools = false; bar.hideTip()
-        inMemos = true; inWriter = true
+        inMemos = true; inWriter = true; writerHeldUntil = CACurrentMediaTime() + 1.2
         setNeedsFocusUpdate(); updateFocusIfNeeded()
-        FocusDriver.shared.settle(on: { [weak self, weak w] () -> UIView? in
-            guard let self, let w, self.inWriter else { return nil }
+        settleWriter(button: button)
+        refresh()
+    }
+    private func settleWriter(button: Bool = false) {
+        FocusDriver.shared.settle(on: { [weak self] () -> UIView? in
+            guard let self, self.inWriter, let w = self.panel.writer else { return nil }
             return button ? w.buttons[0] as UIView : w.flow as UIView
         }, in: self)
-        refresh()
     }
     private func finishMemo(_ text: String, then: (() -> Void)? = nil) {
         MemoAuthor.ensure(self) { name in

@@ -38,11 +38,14 @@ shot 03-added
 key f4
 wait 0.8
 shot 04-list
+# 목록에서 친 글자는 문서에 들어가지 않는다
+type zzz
 key enter
 until 답글 달기
 tap 답글 달기
 wait 1.2
 type ekqrmf
+shot 04b-reply
 key ctrl+enter
 wait 1.8
 expect 답글
