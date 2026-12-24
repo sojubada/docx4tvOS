@@ -36,5 +36,5 @@ for i, (p, w) in enumerate(zip(U, want["urf"])):
         for k, (_, g) in enumerate(l[:4]): g.convert("RGB").resize((g.width * 1000 // g.height, 1000)).save(f"{o}/print-urf{i + 1}-{k + 1}.jpg", quality=85)
         ck(f"URF {i + 1}", len(l) == w["pages"] and all(x > 0.0005 for x in ink), f"{len(l)}쪽 {l[0][0]} {os.path.getsize(p)}바이트 먹 {ink[:6]}")
     except Exception as e: ck(f"URF {i + 1}", False, repr(e))
-logs = "".join(open(f, encoding="utf-8", errors="replace").read() for f in glob.glob(f"{o}/print/*.log"))
-ck("매수·양면 전달", "copies" in logs and "two-sided-long-edge" in logs)
+log = "".join(open(f, encoding="utf-8", errors="replace").read() for f in glob.glob(f"{o}/*.log"))
+ck("매수·양면을 프린터가 그대로 받음", "copies=2" in log and "sides=two-sided" in log and len(re.findall(r"accepted \| status=0 ", log)) == len(P) + len(U), str(re.findall(r"accepted \| status=\d+", log)))

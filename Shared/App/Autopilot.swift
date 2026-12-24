@@ -58,7 +58,7 @@ enum Autopilot {
         case "shot":
             let req = dir.appendingPathComponent(arg + ".req")
             try? Data().write(to: req)
-            func poll(_ n: Int) { if !FileManager.default.fileExists(atPath: req.path) || n > 60 { next(i + 1) } else { after(0.25) { poll(n + 1) } } }
+            func poll(_ n: Int) { if !FileManager.default.fileExists(atPath: req.path) || n > 240 { next(i + 1) } else { after(0.25) { poll(n + 1) } } }
             after(0.5) { poll(0) }
         default: note(false, "모르는 명령 \(s)"); go(0)
         }

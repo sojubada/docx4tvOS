@@ -230,11 +230,12 @@ final class PrintViewController: UIViewController, KeyCommandTarget, PointerCont
         PrinterStore.last = printer
         if format.map({ !a.supported.contains($0) }) ?? false { format = nil }
         if !a.duplex { ticket.flip = .none }
-        // 문서와 같은 용지 → 들어 있는 용지 → 프린터의 기본 용지.
+        // 문서와 같은 용지가 들어 있으면 그것, 아니면 들어 있는 보통 용지(크기에 맞춰 줄인다). 무엇이 들어 있는지 모르면 문서와 같은 용지.
+        // 들어 있지 않은 용지로 보내면 프린터가 용지를 넣으라며 멈춘다.
         let was = ticket.paper
-        if !a.papers.contains(where: { $0.id == was.id }) || !paperPicked {
-            let same = a.papers.first { $0.matches(was.width, was.height) }
-            ticket.paper = same ?? a.defaultPaper ?? a.papers.first { a.ready.contains($0.id) } ?? a.papers[0]
+        if !paperPicked || !a.papers.contains(where: { $0.id == was.id }) {
+            let same = a.papers.filter { $0.matches(was.width, was.height) }, loaded = a.papers.filter { a.ready.contains($0.id) && PrintPaper.common.contains($0.id) }
+            ticket.paper = same.first { a.ready.contains($0.id) } ?? loaded.first { $0.id == a.defaultPaper?.id } ?? loaded.first ?? same.first ?? a.defaultPaper ?? a.papers[0]
         }
         if ticket.paper != was { plan() }
         changed(look: true)

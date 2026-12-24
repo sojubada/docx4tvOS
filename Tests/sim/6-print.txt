@@ -34,7 +34,7 @@ tap 프린터
 tap 주소를 적어
 field 0 127.0.0.1:8632
 tap 확인
-until TEST URF
+until Test URF
 until 준비됨
 wait 0.1
 wait 2
@@ -45,6 +45,8 @@ key esc
 wait 1.5
 absent 미리보기
 key ctrl+w
+until 새 문서
+tap 이 기기
 until 3-memo
 tap 3-memo
 wait 3
