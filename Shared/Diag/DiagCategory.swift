@@ -14,6 +14,7 @@ enum DiagCategory: String, CaseIterable, Codable {
     case ui        = "UI"
     case font      = "Font"
     case object    = "Object"
+    case print     = "Print"
 }
 
 enum DiagLevel: Int, Comparable, Codable, CaseIterable {

@@ -29,6 +29,16 @@ def ftp():
     FTPServer(("127.0.0.1", 2121), FTPHandler).serve_forever()
 for f in (dav, ftp): threading.Thread(target=f, daemon=True).start()
 
+# 가상 AirPrint 프린터 둘(맥에 든 CUPS 시험 도구): 하나는 PDF 를, 하나는 AirPrint 그림(URF)만 받는다. 받은 것은 그대로 남긴다.
+prn, IPP = os.path.abspath("srv/print"), shutil.which("ippeveprinter")
+shutil.rmtree(prn, ignore_errors=True)
+def printer(port, kind, formats):
+    os.makedirs(f"{prn}/{kind}", exist_ok=True)
+    return subprocess.Popen([IPP, "-2", "-k", "-v", "-p", str(port), "-d", f"{prn}/{kind}", "-f", formats, "-s", "60,60", "-M", "Test", "-m", kind.upper(), "-r", "_universal", f"시험 {kind.upper()} 프린터"], stdout=open(f"{prn}/{kind}.log", "w"), stderr=subprocess.STDOUT)
+printers = [printer(8631, "pdf", "application/pdf,image/urf"), printer(8632, "urf", "image/urf")] if IPP else []
+time.sleep(1.5)
+add(bool(printers) and all(p.poll() is None for p in printers), "가상 프린터", f"{IPP} " + " ".join(str(p.poll()) for p in printers))
+
 rts = [r for r in json.loads(sim("list", "-j", "runtimes"))["runtimes"] if r.get("isAvailable") and "tvOS" in r["name"] and r["version"].startswith(want)]
 rt = max(rts, key=lambda r: [int(x) for x in r["version"].split(".")])
 types = [t for t in (rt.get("supportedDeviceTypes") or json.loads(sim("list", "-j", "devicetypes"))["devicetypes"]) if "Apple-TV" in t["identifier"]]
@@ -72,13 +82,16 @@ if pid:
 sim("terminate", U, bid, check=False)
 shutil.copytree(files, f"{OUT}/files", dirs_exist_ok=True)
 for k, d in rem.items(): shutil.copytree(d, f"{OUT}/{k}", dirs_exist_ok=True)
+for p in printers: p.terminate()
+if os.path.isdir(prn): shutil.copytree(prn, f"{OUT}/print", dirs_exist_ok=True)
 for f in glob.glob(f"{data}/Library/Caches/Diag/*"): shutil.copy(f, OUT)
 time.sleep(3)
 crash = [f for f in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/**/*.ips"), recursive=True) if os.path.getmtime(f) >= t0 and os.path.basename(f).startswith(exe)]
 for f in crash: shutil.copy(f, OUT)
 add(not crash, "크래시", f"{len(crash)}건")
-if os.path.exists("Tests/sim/verify.py"):
-    p = subprocess.run([sys.executable, "Tests/sim/verify.py", OUT], capture_output=True, text=True)
+checks = [["Tests/sim/verify.py", OUT]] + ([["tools/ci/printcheck.py", OUT, "Tests/sim/print.json"]] if len(sys.argv) <= 4 or re.search(sys.argv[4], "6-print") else [])
+for a in checks:
+    p = subprocess.run([sys.executable, *a], capture_output=True, text=True)
     for l in (p.stdout + p.stderr).splitlines(): add(l.startswith("PASS"), "저장 결과", l)
 sim("shutdown", U, check=False); sim("delete", U, check=False)
 bad = [r for r in rows if not r[0]]

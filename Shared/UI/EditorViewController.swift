@@ -181,6 +181,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
             case "=": zoom(1); return true
             case "-": zoom(-1); return true
             case "0": zoom(0); return true
+            case "p": printDocument(); return true
             default: break
             }
         }
@@ -423,6 +424,18 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         // 의견이 달린 문서는 열자마자 보여 준다.
         if !threads.isEmpty { showMemos(true) }
     }
+
+    // MARK: 인쇄
+
+    /// 인쇄할 것을 내놓는다. 지금 인쇄할 수 없으면 까닭을 알리고 nil.
+    func printSource() -> PrintSource? { nil }
+    func printDocument() {
+        guard presentedViewController == nil else { return }
+        commitEditing()
+        guard let s = printSource() else { return }
+        present(PrintViewController(name: (ref.name as NSString).deletingPathExtension, source: s, memos: threads), animated: true)
+    }
+    var printTool: Tool { Tool(id: "print", icon: "ic.fl.print", title: "인쇄 (⌘/Ctrl+P)", run: { [weak self] in self?.printDocument() }) }
 
     // MARK: 저장
 

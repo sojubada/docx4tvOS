@@ -35,7 +35,8 @@ targets:
         UIUserInterfaceStyle: Dark
         UIRequiredDeviceCapabilities: [arm64]
         NSBluetoothAlwaysUsageDescription: 마우스 중계기와 연결합니다
-        NSLocalNetworkUsageDescription: 집 안의 NAS(WebDAV·FTP)에서 문서를 열고 저장합니다
+        NSLocalNetworkUsageDescription: 집 안의 NAS(WebDAV·FTP)에서 문서를 열고 저장하며, AirPrint 프린터로 인쇄합니다
+        NSBonjourServices: ["_ipp._tcp", "_ipps._tcp"]
         NSAppTransportSecurity: {NSAllowsArbitraryLoads: true}   # 평문 HTTP NAS. 다른 키와 함께 두면 tvOS 가 무시한다
         GCSupportsControllerUserInteraction: true
         UIApplicationSupportsMultipleScenes: false

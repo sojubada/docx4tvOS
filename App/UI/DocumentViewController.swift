@@ -123,6 +123,7 @@ final class DocumentViewController: EditorViewController {
         ] + memoTools + [.gap,
             Tool(id: "table", icon: "ic.tb.insert", title: "표", isOn: { m.inTable }, run: { [weak self] in self?.tableMenu() }),
             Tool(id: "find", icon: "ic.ed.find", title: "찾기·바꾸기", run: { [weak self] in self?.findMenu() }),
+            printTool,
             Tool(id: "close", icon: "ic.fl.close", title: "닫기", run: { [weak self] in self?.askClose() }),
         ]
     }
@@ -161,6 +162,8 @@ final class DocumentViewController: EditorViewController {
         if model.find(lastFind, forward: f) { flow.reveal() } else { toast("‘\(lastFind)’ 없음") }
         refresh()
     }
+
+    override func printSource() -> PrintSource? { DocumentPrint(layout: flow.layout, size: CGSize(width: file.page.w, height: file.page.h), image: { [file] in file.image($0) }) }
 
     // MARK: 입력
 

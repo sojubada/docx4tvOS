@@ -13,9 +13,9 @@ final class FlowView: UIView {
     private(set) var offset = CGPoint.zero
     let style: Style
     var paper = UIColor.white
-    var textColor = UIColor.black
+    let textColor: UIColor
     var labels: (([Block]) -> [Path: String])?
-    var image: ((String) -> Data?)?
+    var image: ((String) -> Data?)? { didSet { painter.image = image } }
     /// 커서·글이 바뀔 때.
     var onMove: (() -> Void)?
     var editable = true { didSet { caret.isHidden = !editable } }
@@ -28,12 +28,12 @@ final class FlowView: UIView {
 
     private let caret = CALayer()
     private var goalX: CGFloat?
-    private var images: [String: CGImage] = [:]
-    private var badImages = Set<String>()
+    private let painter: FlowPainter
     private var lastDraw = 0.0
 
     init(model: TextEditorModel, geometry: FlowLayout.Geometry, style: Style, labels: (([Block]) -> [Path: String])?, textColor: UIColor = .black) {
         self.model = model; self.geometry = geometry; self.style = style; self.labels = labels; self.textColor = textColor
+        painter = FlowPainter(textColor: textColor)
         layout = FlowLayout(blocks: model.blocks, geometry: geometry, labels: labels?(model.blocks) ?? [:], textColor: textColor)
         super.init(frame: .zero)
         isOpaque = style == .pages
@@ -123,32 +123,14 @@ final class FlowView: UIView {
             c.fill(p.rect)
             c.setShadow(offset: .zero, blur: 0, color: nil)
         }
-        for d in layout.decos where d.rect.maxY >= view.minY && d.rect.minY <= view.maxY {
-            if let f = d.fill { c.setFillColor(Theme.rgb(f).cgColor); c.fill(d.rect) }
-        }
-        for d in layout.decos where d.rect.maxY >= view.minY && d.rect.minY <= view.maxY { if let b = d.borders { Self.stroke(c, d.rect, b) } }
+        painter.back(c, layout, view)
         drawMarks(c, view)
         drawSelection(c, view)
-        c.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-        for f in layout.frames where f.bottom >= view.minY && f.top <= view.maxY {
-            for (i, l) in f.layout.lines.enumerated() where f.tops[i] + l.height >= view.minY && f.tops[i] <= view.maxY { drawLine(c, f, i, l) }
-            if let lb = f.layout.label, let l0 = f.layout.lines.first {
-                c.textPosition = CGPoint(x: f.x + lb.x, y: f.top + l0.baseline); CTLineDraw(lb.line, c)
-            }
-        }
+        painter.text(c, layout, view)
+        drawComposing(c)
         c.restoreGState()
         lastDraw = (CACurrentMediaTime() - t) * 1000
         if lastDraw > 80 { DiagLog.debug(.render, "draw slow", detail: "ms=\(Int(lastDraw)) zoom=\(zoom)") }
-    }
-
-    private static func stroke(_ c: CGContext, _ r: CGRect, _ b: CellBorders) {
-        func line(_ e: CellEdge, _ a: CGPoint, _ z: CGPoint) {
-            guard e.width > 0 else { return }
-            c.setStrokeColor(Theme.rgb(e.color).cgColor); c.setLineWidth(CGFloat(e.width))
-            c.move(to: a); c.addLine(to: z); c.strokePath()
-        }
-        line(b.top, CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY)); line(b.bottom, CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.maxX, y: r.maxY))
-        line(b.left, CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.minX, y: r.maxY)); line(b.right, CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY))
     }
 
     private func drawMarks(_ c: CGContext, _ view: CGRect) {
@@ -194,66 +176,13 @@ final class FlowView: UIView {
         }
     }
 
-    private func drawLine(_ c: CGContext, _ f: FlowLayout.ParaFrame, _ i: Int, _ l: ParaLayout.Line) {
-        guard !l.range.isEmpty else { return }
-        let base = CGPoint(x: f.x + l.x, y: f.tops[i] + l.baseline)
-        let runs = CTLineGetGlyphRuns(l.ct) as? [CTRun] ?? []
-        var over: [() -> Void] = []
-        for run in runs {
-            let at = CTRunGetAttributes(run) as NSDictionary
-            let hl = at[ParaLayout.highlightKey.rawValue], st = at[ParaLayout.strikeKey.rawValue], ob = at[ParaLayout.objectKey.rawValue] as? Obj
-            guard hl != nil || st != nil || ob != nil else { continue }
-            var a: CGFloat = 0, d: CGFloat = 0
-            let w = CGFloat(CTRunGetTypographicBounds(run, CFRange(location: 0, length: 0), &a, &d, nil))
-            let r = CTRunGetStringRange(run)
-            let x = base.x + CGFloat(CTLineGetOffsetForStringIndex(l.ct, r.location, nil))
-            if let hl { c.setFillColor(hl as! CGColor); c.fill(CGRect(x: x, y: base.y - a, width: w, height: a + d)) }
-            if st != nil { over.append { c.setFillColor(self.textColor.cgColor); c.fill(CGRect(x: x, y: base.y - a * 0.32, width: w, height: max(0.6, a * 0.05))) } }
-            if let ob { over.append { self.drawObject(c, ob, CGRect(x: x, y: base.y - a, width: w, height: a)) } }
-        }
-        c.textPosition = base
-        CTLineDraw(l.ct, c)
-        for f in over { f() }
-        // 조합 중인 글자 밑줄
-        if let m = model.composing, f.path == model.focus.path, m.lowerBound >= l.range.lowerBound, m.upperBound <= l.range.upperBound {
+    /// 조합 중인 글자 밑줄.
+    private func drawComposing(_ c: CGContext) {
+        guard let m = model.composing, let f = layout.frame(model.focus.path) else { return }
+        for (i, l) in f.layout.lines.enumerated() where !l.range.isEmpty && m.lowerBound >= l.range.lowerBound && m.upperBound <= l.range.upperBound {
             let x0 = f.x + f.layout.x(m.lowerBound, line: i), x1 = f.x + f.layout.x(m.upperBound, line: i)
-            c.setFillColor(Theme.accent.cgColor); c.fill(CGRect(x: x0, y: base.y + 2, width: x1 - x0, height: 1.4))
+            c.setFillColor(Theme.accent.cgColor); c.fill(CGRect(x: x0, y: f.tops[i] + l.baseline + 2, width: x1 - x0, height: 1.4))
         }
-    }
-
-    private func drawObject(_ c: CGContext, _ o: Obj, _ r: CGRect) {
-        switch o.kind {
-        case .image(let part, _, _):
-            if let img = picture(part) {
-                c.saveGState(); c.translateBy(x: r.minX, y: r.maxY); c.scaleBy(x: 1, y: -1); c.interpolationQuality = .high
-                c.draw(img, in: CGRect(x: 0, y: 0, width: r.width, height: r.height)); c.restoreGState()
-            } else { placeholder(c, "그림", r) }
-        case .label(let s, let w, _):
-            if w > 0 { placeholder(c, s, r); return }
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [
-                .init(kCTFontAttributeName as String): CTFontCreateWithName("Pretendard-Regular" as CFString, max(6, r.height * 1.05), nil), .init(kCTForegroundColorAttributeName as String): textColor.cgColor]))
-            c.textPosition = CGPoint(x: r.minX, y: r.maxY); CTLineDraw(line, c)
-        default: break
-        }
-    }
-    private func placeholder(_ c: CGContext, _ s: String, _ r: CGRect) {
-        c.setFillColor(UIColor(white: 0.93, alpha: 1).cgColor); c.fill(r)
-        c.setStrokeColor(UIColor(white: 0.7, alpha: 1).cgColor); c.setLineWidth(0.6); c.stroke(r.insetBy(dx: 0.3, dy: 0.3))
-        c.saveGState(); c.clip(to: r)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [
-            .init(kCTFontAttributeName as String): CTFontCreateWithName("Pretendard-Regular" as CFString, 9, nil), .init(kCTForegroundColorAttributeName as String): UIColor.darkGray.cgColor]))
-        c.textPosition = CGPoint(x: r.minX + 5, y: r.midY + 3); CTLineDraw(line, c)
-        c.restoreGState()
-    }
-    private func picture(_ part: String) -> CGImage? {
-        if let i = images[part] { return i }
-        guard !badImages.contains(part) else { return nil }
-        guard let i = ImageDecode.image(image?(part), max: 2400) else {
-            badImages.insert(part); DiagLog.warn(.render, "image failed", detail: "part=\(DiagLog.safePath(part)) n=\(badImages.count)"); return nil
-        }
-        if images.count > 40 { images.removeAll() }
-        images[part] = i
-        return i
     }
 
     // MARK: 커서 옮기기
