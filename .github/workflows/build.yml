@@ -51,6 +51,10 @@ jobs:
         run: |
           (cd tvdev/probe && xcodegen generate -q)
           .venv/bin/python tvdev/tools/tvsim.py --app "$(cat app-path.txt)" --config Tests/sim/remote.json --dir . --probe tvdev/probe/TVProbe.xcodeproj --out out/remote --runtime "${RT#latest}"
+      - name: 리모컨 포인터 시험(진짜 가운데 단추)
+        if: always() && inputs.only == '' && steps.build.outcome == 'success'
+        env: {RT: "${{ inputs.runtime }}"}
+        run: .venv/bin/python tvdev/tools/tvsim.py --app "$(cat app-path.txt)" --config Tests/sim/pointer.json --dir . --probe tvdev/probe/TVProbe.xcodeproj --out out/pointer --runtime "${RT#latest}"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: sim, path: "out\nbuild.log"}

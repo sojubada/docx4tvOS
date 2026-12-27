@@ -262,7 +262,7 @@ final class HelpViewController: UIViewController, KeyCommandTarget {
         ("⌘/Ctrl + C · X · V", "복사 · 오려 두기 · 붙이기"), ("⌘/Ctrl + B · I · U", "굵게 · 기울임 · 밑줄"), ("⌘/Ctrl + F", "찾기"), ("⌘/Ctrl + + · − · 0", "크게 · 작게 · 맞춤"),
         ("F10 · Esc", "도구 막대로 / 문서로"), ("⌘/Ctrl + W", "닫기"), ("한/영 · Shift+Space", "한글 ↔ 영문"),
         ("Shift + F2", "메모 달기 (⌘/Ctrl + Alt + M)"), ("F4", "메모 목록 보기·감추기"),
-        ("리모컨 재생/멈춤", "도구 막대"), ("리모컨 메뉴", "닫기"), ("마우스 오른쪽 단추", "그 자리의 메뉴")]
+        ("리모컨 쓸기", "포인터 · 누르기, 길게 = 메뉴, 누른 채 쓸기 = 끌기"), ("리모컨 재생/멈춤", "도구 막대"), ("리모컨 메뉴", "닫기"), ("마우스 오른쪽 단추", "그 자리의 메뉴")]
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.shell

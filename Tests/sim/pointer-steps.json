@@ -1,0 +1,51 @@
+[
+ {
+  "name": "포인터를 '이 기기'에",
+  "waitFor": "새 문서",
+  "timeout": 30,
+  "wait": 7,
+  "shot": "p1-home"
+ },
+ {
+  "name": "진짜 가운데 단추: 포인터 아래 줄",
+  "press": "select",
+  "waitFor": "1-sample.docx",
+  "timeout": 15,
+  "wait": 6,
+  "shot": "p2-list"
+ },
+ {
+  "name": "진짜 가운데 단추: 문서 열기",
+  "press": "select",
+  "waitFor": "1 / 3쪽",
+  "timeout": 30,
+  "wait": 12,
+  "shot": "p3-doc"
+ },
+ {
+  "name": "길게 누르기: 그 자리 메뉴",
+  "press": "select",
+  "hold": 1.2,
+  "waitFor": "모두 고르기",
+  "timeout": 8,
+  "shot": "p4-menu"
+ },
+ {
+  "name": "메뉴 단추: 메뉴만 닫기",
+  "press": "menu",
+  "gone": "모두 고르기",
+  "waitFor": "1 / 3쪽"
+ },
+ {
+  "name": "방향 단추는 예전 그대로",
+  "press": "right",
+  "wait": 1,
+  "waitFor": "1 / 3쪽",
+  "shot": "p5-after"
+ },
+ {
+  "name": "재생 단추: 도구 막대",
+  "press": "playPause",
+  "waitFor": "[도구]"
+ }
+]

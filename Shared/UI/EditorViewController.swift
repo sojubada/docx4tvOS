@@ -52,6 +52,10 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     func contentUp(_ p: CGPoint) {}
     func contentWheel(_ n: Int, _ p: CGPoint) {}
     func contentSecondary(_ p: CGPoint) {}
+    /// 리모컨 포인터로 왼쪽·오른쪽 끝을 밀 때.
+    func contentPan(_ dx: CGFloat) {}
+    /// 리모컨 포인터로 위·아래 끝을 이만큼 밀면 휠 한 칸.
+    var contentPushStep: CGFloat { 110 }
     /// Esc 를 문서가 먼저 쓴다(고르기 풀기 등). 쓸 일이 없으면 false.
     func documentEscape() -> Bool { false }
     /// 저장하기 전에 치던 글을 굳힌다.
@@ -240,6 +244,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     }
     func pointerSecondary(at p: CGPoint) -> Bool { if writerHas(p) { return true }; leaveSide(); contentSecondary(local(p)); return true }
     var pointerSecondaryOutsideClicks: Bool { true }
+    var pointerPushStep: CGFloat { contentPushStep }
+    func pointerPan(_ dx: CGFloat) { contentPan(dx) }
 
     private func leaveSide() { if inTools { setTools(false) }; if inMemos { focusMemos(false) } }
 

@@ -43,6 +43,22 @@ enum Autopilot {
             for k in 1...12 { PointerController.shared.simulate(move: CGPoint(x: nums[0] + (nums[2] - nums[0]) * CGFloat(k) / 12, y: nums[1] + (nums[3] - nums[1]) * CGFloat(k) / 12)) }
             PointerController.shared.simulate(buttons: []); go(0.6)
         case "wheel" where nums.count >= 3: PointerController.shared.simulate(move: CGPoint(x: nums[1], y: nums[2])); PointerController.shared.simulate(wheel: Int(nums[0])); go(0.5)
+        // 리모컨 포인터: 가짜 터치·누름을 AppApplication.sendEvent(진짜가 들어오는 문)에 넣는다.
+        case "swipe" where nums.count >= 2: FakeRemote.swipe(nums[0], nums[1]); go(0.4)
+        case "point" where nums.count >= 2: point(CGPoint(x: nums[0], y: nums[1]), s, go)
+        case "pointto":
+            var at: CGPoint?
+            if let v = named(arg), let w = v.window {
+                let r = FocusDriver.shared.visibleFrame(of: v, in: w)
+                if !r.isNull, !r.isEmpty { at = CGPoint(x: r.midX, y: r.midY) }
+            }
+            point(at, s, go)
+        case "pclick": FakeRemote.press(.began); FakeRemote.press(.ended); go(0.7)
+        case "pdouble": for _ in 0..<2 { FakeRemote.press(.began); FakeRemote.press(.ended) }; go(0.7)
+        case "phold": FakeRemote.press(.began); after(0.9) { FakeRemote.press(.ended); go(0.6) }
+        case "pdrag" where nums.count >= 2:
+            FakeRemote.press(.began); FakeRemote.swipe(nums[0], nums[1]); FakeRemote.press(.ended); go(0.7)
+        case "pointer": note(RemotePointer.shared.active == (arg == "on"), s); go(0.1)
         case "field":
             // field 번호 글 — 떠 있는 입력 창의 칸을 채운다.
             let p = arg.split(separator: " ", maxSplits: 1).map(String.init)
@@ -101,16 +117,38 @@ enum Autopilot {
             guard let a = ac.actions.first(where: { ($0.title ?? "").hasPrefix(name) }) else { return false }
             FocusDriver.shared.trigger(a, in: ac); return true
         }
-        func find(_ v: UIView) -> UIView? {
-            if v.isHidden || v.alpha < 0.01 { return nil }
-            if v.canBecomeFocused, (v.accessibilityLabel ?? "").hasPrefix(name) { return v }
-            for s in v.subviews { if let r = find(s) { return r } }
-            return nil
-        }
-        guard let v = find(top.view) else { return false }
+        guard let v = named(name) else { return false }
         if let c = v as? UIControl { c.sendActions(for: .primaryActionTriggered); return true }
         if let c = v as? UITableViewCell, let t = c.enclosing(UITableView.self), let i = t.indexPath(for: c) { t.delegate?.tableView?(t, didSelectRowAt: i); return true }
         return false
+    }
+    /// 이름(글)이 그렇게 시작하는 보이는 단추·줄·알림창 항목.
+    private static func named(_ name: String) -> UIView? {
+        guard let top = FocusDriver.shared.topController else { return nil }
+        func label(_ v: UIView) -> Bool {
+            if (v.accessibilityLabel ?? "").hasPrefix(name) { return true }
+            return top is UIAlertController && (((v as? UILabel)?.text ?? "").hasPrefix(name) || v.subviews.contains(where: label))
+        }
+        func find(_ v: UIView) -> UIView? {
+            if v.isHidden || v.alpha < 0.01 { return nil }
+            if v.canBecomeFocused, label(v) { return v }
+            for s in v.subviews { if let r = find(s) { return r } }
+            return nil
+        }
+        return find(top.view)
+    }
+    /// 포인터가 그 자리에 갈 때까지 조금씩 쓴다.
+    private static func point(_ to: CGPoint?, _ s: String, _ go: @escaping (Double) -> Void) {
+        guard let to else { note(false, s + " — 없음"); return go(0.1) }
+        FakeRemote.swipe(0, 40)
+        for _ in 0..<40 {
+            let p = PointerController.shared.position, d = CGPoint(x: to.x - p.x, y: to.y - p.y)
+            if hypot(d.x, d.y) < 4 { break }
+            FakeRemote.swipe(d.x, d.y)
+        }
+        let p = PointerController.shared.position
+        note(RemotePointer.shared.active && hypot(to.x - p.x, to.y - p.y) < 12, "\(s) → \(Int(p.x)),\(Int(p.y))")
+        go(0.5)
     }
     private static func texts() -> [String] {
         var out: [String] = []
@@ -124,6 +162,58 @@ enum Autopilot {
         return out
     }
 }
+/// 시험 운전용 가짜 리모컨. UIKit 이 리모컨 신호로 만드는 것과 같은 모양의 사건을 앱의 입구에 넣는다.
+enum FakeRemote {
+    private final class Touch: UITouch {
+        var at = CGPoint.zero, now = UITouch.Phase.began
+        override var type: UITouch.TouchType { .indirect }
+        override var phase: UITouch.Phase { now }
+        override func location(in view: UIView?) -> CGPoint { at }
+    }
+    private final class Touches: UIEvent {
+        var all: Set<UITouch> = []
+        override var type: UIEvent.EventType { .touches }
+        override var allTouches: Set<UITouch>? { all }
+    }
+    private final class Press: UIPress {
+        var now = UIPress.Phase.began
+        override var type: UIPress.PressType { .select }
+        override var phase: UIPress.Phase { now }
+        override var key: UIKey? { nil }
+    }
+    private final class Presses: UIPressesEvent {
+        var all: Set<UIPress> = []
+        override var type: UIEvent.EventType { .presses }
+        override var allPresses: Set<UIPress> { all }
+    }
+    private static var held: Press?
+    /// 터치판 한가운데서 (dx, dy) 만큼 한 번 쓴다.
+    static func swipe(_ dx: CGFloat, _ dy: CGFloat) {
+        guard RemotePointer.shared.enabled else { return }      // 꺼져 있으면 가짜 사건이 UIKit 으로 들어간다
+        let t = Touch(), e = Touches(), n = max(2, Int(hypot(dx, dy) / 12))
+        e.all = [t]
+        for i in 0...n {
+            t.now = i == 0 ? .began : .moved
+            t.at = CGPoint(x: 960 + dx * CGFloat(i) / CGFloat(n), y: 540 + dy * CGFloat(i) / CGFloat(n))
+            UIApplication.shared.sendEvent(e)
+        }
+        t.now = .ended
+        UIApplication.shared.sendEvent(e)
+    }
+    static func press(_ phase: UIPress.Phase) {
+        if phase == .began {
+            guard RemotePointer.shared.active else { return }
+            held = Press()
+        }
+        guard let p = held else { return }
+        p.now = phase
+        let e = Presses()
+        e.all = [p]
+        UIApplication.shared.sendEvent(e)
+        if phase == .ended { held = nil }
+    }
+}
+
 /// 글을 직접 그리는 화면이 시험 운전에 내용을 알려 준다.
 protocol AutopilotReadable { var autopilotText: String { get } }
 extension FlowView: AutopilotReadable {

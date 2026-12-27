@@ -78,7 +78,7 @@ final class HomeViewController: UIViewController {
         section("설정")
         row("ic.rv.memos", "메모에 쓸 이름", MemoAuthor.name ?? "아직 없음") { MemoAuthor.ask(self) { _ in self.rebuild() } }
         row("ic.tl.keyboard", "키보드 맞추기", KeyboardProfileStore.shared.profile?.summary ?? "아직 안 함") { self.go(KeyboardSetupViewController()) }
-        row("ic.ap.mouse", "마우스", X1MouseController.shared.stateText) { self.mouse() }
+        row("ic.ap.mouse", "마우스·리모컨 포인터", "리모컨 \(RemotePointer.shared.enabled ? "켬" : "끔") · 마우스 \(X1MouseController.shared.stateText)") { self.mouse() }
         row("ic.ap.help", "단축키와 도움말") { self.present(HelpViewController(), animated: true) }
         row("ic.ap.diag", "진단") { self.navigationController?.setNavigationBarHidden(false, animated: false); self.go(DiagScreenViewController()) }
     }
@@ -100,7 +100,11 @@ final class HomeViewController: UIViewController {
     }
     private func mouse() {
         let m = X1MouseController.shared
-        choose("마우스", "상태 \(m.stateText)\n속도 \(String(format: "%.1f", m.speed))", [("빠르게", { m.speed += 0.1; self.mouse() }), ("느리게", { m.speed = max(0.1, m.speed - 0.1); self.mouse() })], cancel: "닫기")
+        let r = RemotePointer.shared
+        var l: [(String, () -> Void)] = [(r.enabled ? "리모컨 포인터 끄기" : "리모컨 포인터 켜기", { r.enabled.toggle(); self.rebuild(); self.mouse() })]
+        if r.enabled { l += [("리모컨 포인터 빠르게", { r.speed += 0.2; self.mouse() }), ("리모컨 포인터 느리게", { r.speed -= 0.2; self.mouse() })] }
+        l += [("마우스 빠르게", { m.speed += 0.1; self.mouse() }), ("마우스 느리게", { m.speed = max(0.1, m.speed - 0.1); self.mouse() })]
+        choose("마우스·리모컨 포인터", "리모컨: \(r.summary)\n터치판을 쓸면 포인터가 나옵니다. 가운데 단추 = 누르기, 길게 = 메뉴, 누른 채 쓸기 = 끌기.\n마우스(중계기): \(m.stateText) · 속도 \(String(format: "%.1f", m.speed))", l, cancel: "닫기")
     }
 }
 

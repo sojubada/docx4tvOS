@@ -1,0 +1,73 @@
+# 리모컨만으로(마우스 없음): 쓸기 = 포인터, 가운데 = 누르기, 길게 = 메뉴, 누른 채 쓸기 = 끌기
+until 새 문서
+pointer off
+# 스치기만 해서는 나타나지 않는다
+swipe 12 0
+pointer off
+pointto 이 기기
+shot 01-home
+pclick
+until 1-sample.docx
+pointer off
+pointto 1-sample.docx
+pclick
+until 1 / 3쪽
+wait 1.5
+# 화면이 바뀌면 숨는다
+pointer off
+point 900 420
+shot 02-doc
+pdouble
+expect 고른 글
+shot 03-double
+point 560 420
+pdrag 500 0
+expect 고른 글
+shot 04-drag
+# 길게 = 그 자리 메뉴, 메뉴 항목도 포인터로 누른다
+phold
+expect 모두 고르기
+wait 0.5
+pointer off
+pointto 모두 고르기
+shot 05-menu
+pclick
+wait 0.8
+expect 고른 글
+# 도구 막대
+pointto 굵게
+shot 06-toolbar
+pclick
+wait 0.5
+expect 고른 글
+# 아래 끝에 닿은 뒤 다시 밀면 넘어간다
+point 1500 600
+swipe 0 1400
+expect 1 / 3쪽
+swipe 0 1000
+swipe 0 1000
+swipe 0 1000
+wait 0.5
+absent 1 / 3쪽
+shot 07-push
+# 키보드와 함께 써도 된다
+key ctrl+w
+wait 1
+shot 08-close
+pointto 저장하지 않고
+pclick
+until 새 문서
+# 끄면 포인터가 나오지 않는다
+tap 마우스·리모컨 포인터
+until 리모컨 포인터 끄기
+shot 09-settings
+pointto 리모컨 포인터 끄기
+pclick
+until 리모컨 포인터 켜기
+pointer off
+tap 리모컨 포인터 켜기
+until 리모컨 포인터 끄기
+key esc
+wait 1
+swipe 200 0
+pointer on
