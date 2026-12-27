@@ -20,7 +20,8 @@ shot 02-doc
 pdouble
 expect 고른 글
 shot 03-double
-point 560 420
+# 긴 문단 위에서(제목 줄은 짧아 줄 끝 바깥을 끌게 된다)
+point 560 500
 pdrag 500 0
 expect 고른 글
 shot 04-drag
@@ -40,6 +41,9 @@ shot 06-toolbar
 pclick
 wait 0.5
 expect 고른 글
+# 모두 고르기가 끝 쪽으로 데려갔으므로 처음으로 돌아가서
+key ctrl+home
+wait 0.6
 # 아래 끝에 닿은 뒤 다시 밀면 넘어간다
 point 1500 600
 swipe 0 1400

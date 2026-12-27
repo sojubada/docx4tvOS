@@ -43,18 +43,26 @@ jobs:
         run: .venv/bin/python tools/ci/sim.py "$(cat app-path.txt)" "$EXT" "$RT" "$ONLY"
       # 진짜 리모컨 누름은 XCUITest 로만 넣을 수 있다. sojubada/tvdev 의 시험 도구를 빌려 쓴다.
       - uses: actions/checkout@v4
-        if: always() && inputs.only == '' && steps.build.outcome == 'success'
+        if: always() && (inputs.only == '' || contains(inputs.only, 'pointer')) && steps.build.outcome == 'success'
         with: {repository: sojubada/tvdev, path: tvdev, persist-credentials: false}
+      - run: cd tvdev/probe && xcodegen generate -q
+        if: always() && (inputs.only == '' || contains(inputs.only, 'pointer')) && steps.build.outcome == 'success'
       - name: 리모컨 시험
         if: always() && inputs.only == '' && steps.build.outcome == 'success'
         env: {RT: "${{ inputs.runtime }}"}
         run: |
-          (cd tvdev/probe && xcodegen generate -q)
           .venv/bin/python tvdev/tools/tvsim.py --app "$(cat app-path.txt)" --config Tests/sim/remote.json --dir . --probe tvdev/probe/TVProbe.xcodeproj --out out/remote --runtime "${RT#latest}"
       - name: 리모컨 포인터 시험(진짜 가운데 단추)
-        if: always() && inputs.only == '' && steps.build.outcome == 'success'
+        if: always() && (inputs.only == '' || contains(inputs.only, 'pointer')) && steps.build.outcome == 'success'
         env: {RT: "${{ inputs.runtime }}"}
         run: .venv/bin/python tvdev/tools/tvsim.py --app "$(cat app-path.txt)" --config Tests/sim/pointer.json --dir . --probe tvdev/probe/TVProbe.xcodeproj --out out/pointer --runtime "${RT#latest}"
+      # 결과 묶음 서버에 닿지 못하는 곳에서도 볼 수 있게 포인터 시험 사진을 작게 줄여 로그에 남긴다.
+      - name: 사진을 로그로
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          find out \( -path '*pointer*' -o -name '*STUCK*' \) \( -name '*.jpg' -o -name '*.png' \) | sort | while read -r f; do
+            sips -Z 960 -s format jpeg -s formatOptions 55 "$f" --out /tmp/s.jpg >/dev/null && echo "SHOT $f" && base64 -b 4000 -i /tmp/s.jpg && echo "ENDSHOT"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: sim, path: "out\nbuild.log"}
