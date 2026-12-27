@@ -16,6 +16,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.overrideUserInterfaceStyle = .dark
         w.tintColor = AppProfile.current.accent
+        // 메뉴 글자는 흰색(한글 앱과 같다). 강조색 글자는 회색 판 위에서 멀리서 읽기 어렵다.
+        UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .white
         let nav = UINavigationController(rootViewController: HomeViewController())
         nav.setNavigationBarHidden(true, animated: false)
         w.rootViewController = nav
