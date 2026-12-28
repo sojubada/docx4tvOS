@@ -30,10 +30,15 @@ jobs:
         with: {path: Fonts, key: "fonts-${{ hashFiles('tools/ci/fetch-fonts.sh') }}"}
       - uses: actions/cache@v4
         if: hashFiles('tools/engine.sh') != ''
+        id: engine
         with: {path: prebuilt/sim, key: "engine-sim-${{ runner.arch }}-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
       - name: 짓기
         id: build
         run: bash tools/ci/build.sh sim "$APP"
+      # 앱 코드에서 실패해도 오래 걸리는 엔진은 다시 짓지 않게 남겨 둔다.
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('tools/engine.sh') != '' && hashFiles('prebuilt/sim/**') != '' && steps.engine.outputs.cache-hit != 'true'
+        with: {path: prebuilt/sim, key: "engine-sim-${{ runner.arch }}-${{ hashFiles('rust/**', 'tools/engine.sh') }}"}
       - name: tvOS 시뮬레이터 받기
         if: inputs.runtime != 'latest'
         env: {RT: "${{ inputs.runtime }}"}

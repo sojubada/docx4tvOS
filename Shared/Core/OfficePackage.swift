@@ -65,6 +65,22 @@ struct OfficePackage {
         try zip.write(path, d.data())
         return "rId\(n)"
     }
+    /// 번호를 정해서 잇는다(부분을 통째로 베낄 때).
+    mutating func putRel(_ part: String, id: String, type: String, target: String, external: Bool = false) throws {
+        let path = Self.relsPath(part)
+        var d = xmlIfPresent(path) ?? XDocument(root: XNode("Relationships", [("xmlns", "http://schemas.openxmlformats.org/package/2006/relationships")]))
+        let n = XNode("Relationship", [("Id", id), ("Type", type.contains("://") ? type : "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + type), ("Target", external ? target : Self.relative(from: part, to: target))])
+        if external { n.set("TargetMode", "External") }
+        d.root = d.root.with(children: d.root.children.filter { $0.attr("Id") != id } + [n])
+        try zip.write(path, d.data())
+    }
+    /// 바깥 주소(링크).
+    mutating func addExternalRel(_ part: String, type: String, target: String) throws -> String {
+        var n = 1; let used = Set(rels(part).keys)
+        while used.contains("rId\(n)") { n += 1 }
+        try putRel(part, id: "rId\(n)", type: type, target: target, external: true)
+        return "rId\(n)"
+    }
     mutating func removeRel(_ part: String, id: String) throws {
         let path = Self.relsPath(part)
         guard var d = xmlIfPresent(path) else { return }

@@ -174,7 +174,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         if inWriter, let w = panel.writer {
             // 저장·닫기·확대와 기능 키는 문서의 것 그대로, 나머지는 입력 칸이 받는다.
             let l = shortcut ? LatinKeyMap.latin(code: code, shift: false) : nil
-            let ours = [HIDKey.f1, HIDKey.f4, HIDKey.f10, HIDKey.escape].contains(code) || l.map { ["s", "w", "=", "-", "0"].contains($0) } ?? false
+            let ours = [HIDKey.f1, HIDKey.f4, HIDKey.f8, HIDKey.f10, HIDKey.escape].contains(code) || l.map { ["s", "w", "=", "-", "0"].contains($0) } ?? false
             if !ours { return w.handleKey(code, m) }
         }
         if shortcut, let l = LatinKeyMap.latin(code: code, shift: false) {
@@ -192,6 +192,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         switch code {
         case HIDKey.f1: showHelp(); return true
         case HIDKey.f10: setTools(!inTools); return true
+        case HIDKey.f8: showCommands(); return true
+        case HIDKey.f4 where !inMemos && wantsF4: return documentKey(code, m)
         case HIDKey.f4: !inMemos ? focusMemos(true) : panel.writer == nil ? showMemos(false) : focusMemos(false); return true
         case HIDKey.f2 where shift: composeMemo(); return true
         case HIDKey.escape where inMemos: focusMemos(false); return true
@@ -446,7 +448,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     // MARK: 저장
 
     private var copyName: String {
-        let ext = AppProfile.current.ext, base = (ref.name as NSString).deletingPathExtension
+        let ext = AppProfile.current.keeps(ref.name) ? (ref.name as NSString).pathExtension : AppProfile.current.ext, base = (ref.name as NSString).deletingPathExtension
         return base.hasSuffix("(편집)") ? "\(base).\(ext)" : "\(base) (편집).\(ext)"
     }
     func save() {
@@ -458,7 +460,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         let store = FileStore.shared
         var items: [(String, () -> Void)] = []
         if let l = ref.location {
-            if (l.name as NSString).pathExtension.lowercased() == AppProfile.current.ext {
+            if AppProfile.current.keeps(l.name) {
                 items.append(("사본으로 저장", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
                 items.append(("원본에 덮어쓰기", { self.write(to: l, replacing: true, then: then) }))
             }
@@ -474,7 +476,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         ask("저장할 이름", fields: [("이름", ref.name, false)], ok: "저장") { v in
             var n = (v.first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "_")
             guard !n.isEmpty else { return }
-            if (n as NSString).pathExtension.lowercased() != AppProfile.current.ext { n += "." + AppProfile.current.ext }
+            let own = AppProfile.current.keeps(self.ref.name) ? (self.ref.name as NSString).pathExtension : AppProfile.current.ext
+            if (n as NSString).pathExtension.lowercased() != own.lowercased() { n += "." + own }
             self.write(to: folder.sibling(n), replacing: false, askIfExists: true, then: then)
         }
     }
@@ -523,6 +526,133 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
                     }
                 }
             }
+        }
+    }
+
+    // MARK: 모든 기능
+
+    /// 앱마다의 묶음. 파일·검토는 여기서 붙인다.
+    var commands: [CommandGroup] { [] }
+    /// 파일 묶음에 더할 것(내보내기 형식 등).
+    var exports: [(title: String, ext: String, make: () throws -> Data)] { [] }
+    var docInfo: DocInfo? { get { nil } set {} }
+    /// 개인 정보·메모를 살펴 지운다. 앱마다 할 수 있는 것(이름, 몇 개, 지우기).
+    var inspections: [(title: String, count: Int, clear: () -> Void)] { [] }
+    var allTool: Tool { Tool(id: "all", icon: "ic.ap.menu", title: "모든 기능 (F8)", run: { [weak self] in self?.showCommands() }) }
+
+    var commandGroups: [CommandGroup] { [fileGroup] + commands + [reviewGroup] }
+    /// 지금 F4 를 문서가 쓰나(엑셀 수식의 $ 붙이기).
+    var wantsF4: Bool { false }
+    // 시험 연결에서 쓰는 것: 앱마다 자리의 뜻이 다르다(칸 주소·문단 번호·쪽/개체).
+    var testBusy: Bool { false }
+    func testGo(_ place: String) -> Bool { false }
+    func testValue(_ place: String) -> String? { nil }
+
+    func showCommands() {
+        guard presentedViewController == nil else { return }
+        commitEditing(); setTools(false)
+        present(CommandSheet(commandGroups), animated: false)
+    }
+    private var fileGroup: CommandGroup {
+        var l = [Command("저장", hint: "⌘/Ctrl+S") { self.save() }, Command("다른 이름·다른 곳에 저장", hint: "⇧⌘/Ctrl+S") { self.chooseSave() }, Command("인쇄", hint: "⌘/Ctrl+P") { self.printDocument() },
+                 Command("PDF 로 내보내기") { self.exportPDF() }]
+        l += exports.map { e in Command(e.title) { self.export(ext: e.ext, e.make) } }
+        if docInfo != nil { l.append(Command("문서 정보") { self.editInfo() }) }
+        l.append(Command("문서 검사(개인 정보·메모)") { self.inspect() })
+        l += [Command("도움말·단축키", hint: "F1") { self.showHelp() }, Command("닫기", hint: "⌘/Ctrl+W") { self.askClose() }]
+        return CommandGroup(title: "파일", icon: "ic.fl.save", items: l)
+    }
+    private var reviewGroup: CommandGroup {
+        CommandGroup(title: "검토", icon: "ic.rv.memos", items: [Command("메모 달기", hint: "Shift+F2") { self.composeMemo() }, Command(memosShown ? "메모 목록 감추기" : "메모 목록 보기", on: memosShown, hint: "F4") { self.showMemos(!self.memosShown) }] + reviewCommands)
+    }
+    var reviewCommands: [Command] { [] }
+
+    private func exportPDF() {
+        commitEditing()
+        guard let s = printSource() else { return }
+        let paper = s.wanted.flatMap { w in PrintPaper.common.compactMap { PrintPaper(id: $0) }.first { $0.matches(Double(w.width), Double(w.height)) } } ?? .a4
+        let plan = s.plan(paper), name = (ref.name as NSString).deletingPathExtension
+        export(ext: "pdf") { try PrintRenderer.pdfData(plan(), name: name) }
+    }
+    /// 만들어서 고른 곳에 쓴다. 편집 중인 문서의 저장 자리는 바뀌지 않는다.
+    func export(ext: String, _ make: @escaping () throws -> Data) {
+        commitEditing()
+        let store = FileStore.shared, base = (ref.name as NSString).deletingPathExtension
+        func go(_ folder: FileLocation) {
+            ask("내보낼 이름", fields: [("이름", "\(base).\(ext)", false)], ok: "내보내기") { v in
+                var n = v[0].trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "_")
+                guard !n.isEmpty else { return }
+                if (n as NSString).pathExtension.lowercased() != ext { n += "." + ext }
+                self.toast("만드는 중…", hold: true)
+                PrintRenderer.queue.async {
+                    let r = Result { try make() }
+                    DispatchQueue.main.async {
+                        switch r {
+                        case .failure(let e): self.toast("내보내지 못했습니다"); self.message("내보내지 못했습니다", e.localizedDescription); DiagLog.error(.save, "export failed", error: e, detail: "ext=\(ext)")
+                        case .success(let d): self.put(d, folder.sibling(n), replacing: false)
+                        }
+                    }
+                }
+            }
+        }
+        var l: [(String, () -> Void)] = [("이 기기", { go(.local(path: store.folder + "/x")) })]
+        if let at = ref.location, at.isRemote { l.insert(("이 문서가 있는 폴더", { go(at) }), at: 0) }
+        for s in store.servers where ref.location?.serverID != s.id { l.append(("\(s.displayName) (\(s.kind.label))", { go(.remote(server: s.id, path: WebDAVClient.child(s.rootPath, "x"))) })) }
+        l.count == 1 ? l[0].1() : choose("어디에 내보낼까요?", nil, l)
+    }
+    private func put(_ d: Data, _ l: FileLocation, replacing: Bool) {
+        toast("내보내는 중…", hold: true)
+        FileStore.shared.write(d, to: l, replacing: replacing) { r in
+            switch r {
+            case .success: self.toast("내보냈습니다 — \(l.name)"); DiagLog.info(.save, "exported", detail: "name=\(l.name) bytes=\(d.count)")
+            case .failure(let e):
+                if !replacing, e.localizedDescription.contains("같은 이름") { self.toast("같은 이름이 있습니다"); return self.choose("\(l.name) 이(가) 이미 있습니다", nil, [("덮어쓰기 (.bak 남김)", { self.put(d, l, replacing: true) })]) }
+                self.toast("내보내지 못했습니다"); self.message("내보내지 못했습니다", e.localizedDescription)
+            }
+        }
+    }
+    private func editInfo() {
+        guard var i = docInfo else { return }
+        ask("문서 정보", "제목 · 주제 · 만든 이 · 열쇳말 · 설명 · 마지막 저장", fields: DocInfo.keys.map { ($0.1, i.values[$0.0] ?? "", false) }) { v in
+            for (k, x) in zip(DocInfo.keys, v) { i.values[k.0] = x.trimmingCharacters(in: .whitespaces) }
+            if i != self.docInfo { self.docInfo = i; self.refresh(); self.toast("문서 정보를 바꿨습니다") }
+        }
+    }
+    private func inspect() {
+        commitEditing()
+        var l = inspections
+        if var i = docInfo {
+            let n = i.values.values.filter { !$0.isEmpty }.count
+            l.append(("문서 정보(만든 이 등)", n, { i.values = i.values.mapValues { _ in "" }; self.docInfo = i }))
+        }
+        let found = l.filter { $0.count > 0 }
+        guard !found.isEmpty else { return message("문서 검사", "남에게 보내기 전에 지울 만한 것이 없습니다.") }
+        choose("문서 검사", "고르면 지웁니다. 되돌리기로 살릴 수 있습니다.", found.map { f in ("\(f.title) — \(f.count)개 지우기", { f.clear(); self.refresh(); self.toast("지웠습니다") }) })
+    }
+    /// 이 기기나 연결에서 파일(그림)을 고른다.
+    func pickFile(_ exts: [String], _ done: @escaping (Data, String) -> Void) {
+        commitEditing()
+        func go(_ v: FileBrowserViewController) { v.pick = (exts, done); navigationController?.pushViewController(v, animated: true) }
+        let store = FileStore.shared
+        let l: [(String, () -> Void)] = [("이 기기", { go(FileBrowserViewController(local: store.folder)) })] + store.servers.map { s in ("\(s.displayName) (\(s.kind.label))", { go(FileBrowserViewController(server: s, path: UserDefaults.standard.string(forKey: "files.last." + s.id.uuidString).flatMap { $0.hasPrefix(s.rootPath) ? $0 : nil } ?? s.rootPath)) }) }
+        l.count == 1 ? l[0].1() : choose("어디에서 가져올까요?", nil, l)
+    }
+    /// 그림을 골라 오피스가 읽는 형식(png·jpeg)과 크기로.
+    func pickPicture(_ done: @escaping (_ data: Data, _ ext: String, _ size: CGSize, _ name: String) -> Void) {
+        pickFile(["png", "jpg", "jpeg", "heic", "gif", "bmp", "tif", "tiff", "webp"]) { d, n in
+            guard let i = UIImage(data: d) else { return self.message("그림을 읽지 못했습니다", n) }
+            let e = (n as NSString).pathExtension.lowercased(), big = max(i.size.width, i.size.height) * i.scale > 4000
+            var data = d, ext = e == "jpg" ? "jpeg" : e
+            if big || !["png", "jpeg"].contains(ext) || (ext == "jpeg" && i.imageOrientation != .up) {
+                let k = min(1, 4000 / (max(i.size.width, i.size.height) * i.scale)), f = UIGraphicsImageRendererFormat(); f.scale = 1
+                let s = CGSize(width: (i.size.width * i.scale * k).rounded(), height: (i.size.height * i.scale * k).rounded())
+                let r = UIGraphicsImageRenderer(size: s, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: s)) }
+                let clear = ["png", "gif", "webp"].contains(e)
+                guard let x = clear ? r.pngData() : r.jpegData(compressionQuality: 0.9) else { return self.message("그림을 바꾸지 못했습니다") }
+                data = x; ext = clear ? "png" : "jpeg"
+            }
+            // 96dpi 로 본 크기(pt).
+            done(data, ext, CGSize(width: i.size.width * i.scale * 0.75, height: i.size.height * i.scale * 0.75), n)
         }
     }
 

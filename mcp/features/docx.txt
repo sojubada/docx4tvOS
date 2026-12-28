@@ -1,0 +1,184 @@
+# 이름 | 상태(O 됨 · P 일부 · N 없음 · X 범위 밖) | 앱에서 하는 법 | 시험 문서 | 시험 명령(; 로 나눔)
+# at 3 = 셋째 문단 · at 3:0-5 = 그 문단의 글자 · at 글:낱말 = 찾아 고르기 · at 표:1,2 = 첫 표의 1줄 2칸 · is 3 = 그 문단의 글
+@docx4tvOS
+[파일·인쇄]
+새 문서 | O | 첫 화면 → 새 문서 | blank.docx | type hello; is 1 = hello
+열기(기기·WebDAV·FTP) | O | 첫 화면 → 이 기기 · 서버 | |
+저장 | O | ⌘/Ctrl+S · F8 파일 | |
+다른 이름·다른 곳에 저장 | O | ⇧⌘/Ctrl+S | 4-ops.docx | do 파일/다른 이름; wait 0.6; key esc
+자동 저장·복구 | O | 저절로(첫 화면에 자동 저장본) | |
+최근 문서 | O | 첫 화면 | |
+인쇄·미리보기 | O | ⌘/Ctrl+P | 4-ops.docx | do 파일/인쇄; until 용지; key esc
+서식 파일로 시작 | O | 첫 화면 → 새 문서 → 보고서 등 | |
+PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.docx | do 파일/PDF 로 내보내기; until 내보낼 이름; tap 취소
+다른 형식 저장(txt·rtf·html) | O | F8 파일 | 4-ops.docx | do 파일/웹 문서; until 내보낼 이름; tap 취소; do 파일/RTF; until 내보낼 이름; tap 취소
+옛 형식(doc) 열기 | N | | |
+암호 문서 | N | | |
+문서 속성 | O | F8 파일 → 문서 정보 | 4-ops.docx | do 파일/문서 정보; field 0 시험 제목; tap 확인; xml docProps/core.xml 시험 제목
+문서 검사 | O | F8 파일 → 문서 검사 | 4-ops.docx | do 파일/문서 검사; until 문서 검사; clear
+버전 기록 | X | | |
+공유·동시 편집 | X | | |
+[편집]
+되돌리기·다시 하기 | O | ⌘/Ctrl+Z · Y | 4-ops.docx | at 2; type abc; key ctrl+z; is 2 = 가나다 첫째 문단입니다 Hello World; key ctrl+y; is 2 = abc가나다 첫째 문단입니다 Hello World
+복사·오려 두기·붙이기 | O | ⌘/Ctrl+C · X · V | 4-ops.docx | at 2:0-3; key ctrl+c; at 3; key ctrl+v; is 3 = 가나다둘째 문단 banana
+글만 붙이기 | O | ⇧⌘/Ctrl+V | 4-ops.docx | at 2:0-3; key ctrl+c; at 3; do 편집/글만 붙이기; is 3 = 가나다둘째 문단 banana
+찾기 | O | ⌘/Ctrl+F · F3 | 4-ops.docx | do 편집/찾기·바꾸기; field 0 banana; tap 하기; expect 고른 글 6
+모두 바꾸기 | O | ⌘/Ctrl+F | 4-ops.docx | do 편집/찾기·바꾸기; field 0 문단; field 1 단락; tap 하기; is 3 = 둘째 단락 banana
+낱말·문단·전체 고르기 | O | 마우스 두 번·세 번 · ⌘/Ctrl+A | 4-ops.docx | do 편집/모두 고르기; expect 고른 글
+하나씩 바꾸기 | O | F8 편집 → 하나씩 바꾸기 | 4-ops.docx | do 편집/하나씩 바꾸기; field 0 문단; field 1 단락; tap 확인; tap 건너뛰기; tap 바꾸기; tap 그만; is 3 = 둘째 단락 banana
+고급 찾기(대소문자·와일드카드·서식) | P | 대소문자·낱말 전체만 | 4-ops.docx | do 편집/대소문자·낱말 가려; field 0 hello; tap 확인; tap 대소문자를 가려서; expect 없음
+쪽으로 이동 | O | F8 편집 → 쪽으로 이동 | 1-sample.docx | do 편집/쪽으로 이동; field 0 2; tap 확인; expect 2 /
+서식 복사(붓) | O | F8 편집 → 서식 복사 · 바르기 | 4-ops.docx | at 2:0-3; key ctrl+b; do 편집/서식 복사; at 3:0-2; do 편집/서식 바르기; xml document.xml <w:b/></w:rPr><w:t>둘째
+개체 고르기·선택 창 | N | | |
+끌어서 글 옮기기 | N | | |
+[글자]
+글자 크기 | O | 도구 막대 · F8 글자 | 4-ops.docx | at 2:0-3; do 글자/글자 크기; field 0 22; tap 확인; xml document.xml w:sz w:val="44"
+크게·작게 | O | ⌘/Ctrl+] · [ | 4-ops.docx | at 2:0-3; key ctrl+]; xml document.xml <w:sz w:val=
+굵게 | O | ⌘/Ctrl+B | 4-ops.docx | at 2:0-3; do 글자/굵게; xml document.xml <w:b/>
+기울임 | O | ⌘/Ctrl+I | 4-ops.docx | at 2:0-3; do 글자/기울임; xml document.xml <w:i/>
+밑줄 | O | ⌘/Ctrl+U | 4-ops.docx | at 2:0-3; do 글자/밑줄; xml document.xml w:u w:val="single"
+글자 색 | O | 도구 막대 · F8 글자 | 4-ops.docx | at 2:0-3; do 글자/글자 색; tap 색 C00000; xml document.xml w:color w:val="C00000"
+형광펜 | O | 도구 막대 · F8 글자 | 4-ops.docx | at 2:0-3; do 글자/형광펜 색; tap 연두; xml document.xml w:highlight w:val="green"
+글꼴 바꾸기 | O | F8 글자 → 글꼴 | 4-ops.docx | at 2:0-3; do 글자/글꼴; tap 바탕; xml document.xml w:eastAsia="바탕"
+밑줄 종류·색 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/밑줄 종류와 색; tap 물결; xml document.xml w:u w:val="wave"
+취소선 | O | 도구 막대 · F8 글자 | 4-ops.docx | at 2:0-3; do 글자/취소선; xml document.xml <w:strike/>
+위 첨자 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/위 첨자; xml document.xml superscript
+아래 첨자 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/아래 첨자; xml document.xml subscript
+대소문자 바꾸기 | O | F8 글자 | 4-ops.docx | at 글:Hello; do 글자/대소문자 바꾸기; tap 모두 대문자; is 2 = 가나다 첫째 문단입니다 HELLO World
+서식 지우기 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/취소선; do 글자/서식 지우기; noxml document.xml <w:strike/>
+텍스트 효과 | O | 윤곽선 · 그림자 · 작은 대문자 | 4-ops.docx | at 2:0-3; do 글자/윤곽선; do 글자/그림자; xml document.xml <w:outline/>; xml document.xml <w:shadow/>
+자간·장평 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/자간·장평; field 0 2; field 1 90; tap 확인; xml document.xml w:spacing w:val="40"; xml document.xml w:w w:val="90"
+글자 음영·테두리 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/글자 테두리; do 글자/글자 음영; tap 색 FFFF00; xml document.xml <w:bdr; xml document.xml w:fill="FFFF00"
+윗주·원문자 | N | | |
+숨김 글자 | O | F8 글자 | 4-ops.docx | at 2:0-3; do 글자/숨김 글자; xml document.xml <w:vanish/>
+[문단·스타일]
+왼쪽 정렬 | O | ⌘/Ctrl+L | 4-ops.docx | at 2; do 문단/왼쪽 정렬; xml document.xml w:jc w:val="left"
+가운데 정렬 | O | ⌘/Ctrl+E | 4-ops.docx | at 2; do 문단/가운데 정렬; xml document.xml w:jc w:val="center"
+오른쪽 정렬 | O | ⌘/Ctrl+R | 4-ops.docx | at 2; do 문단/오른쪽 정렬; xml document.xml w:jc w:val="right"
+양쪽 정렬 | O | ⌘/Ctrl+J | 4-ops.docx | at 2; do 문단/양쪽 정렬; xml document.xml w:jc w:val="both"
+글머리표 | O | 도구 막대 | 4-ops.docx | at 2; do 문단/글머리 모양; tap •; xml document.xml <w:numPr>
+번호 매기기 | O | 도구 막대 | 4-ops.docx | at 2; do 문단/번호 모양; tap 1. 2. 3.; xml numbering.xml decimal
+들여쓰기 늘리기·줄이기 | O | 도구 막대 | 4-ops.docx | at 2; do 문단/단계 내리기; xml document.xml w:left="400"
+다단계 목록 | O | F8 문단 → 다단계 번호 | 4-ops.docx | at 2-3; do 문단/다단계 번호; xml numbering.xml %1.%2
+스타일 적용 | O | 도구 막대 → 문단 모양 · F8 스타일 | 4-ops.docx | at 2; do 스타일/제목 1; xml document.xml <w:pStyle
+균등 분할 | O | F8 문단 | 4-ops.docx | at 2; do 문단/균등 분할; xml document.xml distribute
+글머리 모양 고르기 | O | F8 문단 | 4-ops.docx | at 2; do 문단/글머리 모양; tap ✓; xml numbering.xml ✓
+번호 모양 고르기 | O | F8 문단 | 4-ops.docx | at 2; do 문단/번호 모양; tap 가. 나.; xml numbering.xml ganada
+번호 새로 시작 | O | F8 문단 | 4-ops.docx | at 2-4; do 문단/번호 모양; tap 1. 2.; at 4; do 문단/여기서 번호 새로; xml numbering.xml startOverride
+첫 줄·내어쓰기 수치 | O | F8 문단 → 들여쓰기·내어쓰기 | 4-ops.docx | at 2; do 문단/들여쓰기·내어쓰기; field 0 20; field 1 0; field 2 10; tap 확인; xml document.xml w:firstLine="567"
+줄 간격 | O | F8 문단 | 4-ops.docx | at 2; do 문단/줄 간격; tap 1.6줄; xml document.xml w:line="384"
+문단 앞뒤 간격 | O | F8 문단 | 4-ops.docx | at 2; do 문단/문단 앞뒤 간격; field 0 12; field 1 6; tap 확인; xml document.xml w:before="240"
+문단 음영 | O | F8 문단 | 4-ops.docx | at 2; do 문단/문단 음영; tap 색 FFFF00; xml document.xml w:fill="FFFF00"
+문단 테두리 | O | F8 문단 | 4-ops.docx | at 2; do 문단/문단 테두리; tap 네 변; xml document.xml <w:pBdr>
+탭 설정 | O | F8 문단 → 탭 자리 | 4-ops.docx | at 2; do 문단/탭 자리; tap 더하기; field 0 50; field 1 오른쪽; field 2 점; tap 확인; xml document.xml w:leader="dot"
+줄·쪽 나눔 옵션 | O | F8 문단(쪽 나누기 앞만 화면에 보임) | 4-ops.docx | at 2; do 문단/줄·쪽 나눔; tap 다음 문단과; xml document.xml <w:keepNext/>
+가나다순 정렬 | O | F8 문단 | 4-ops.docx | at 2-4; do 문단/가나다순; tap 내림차순; is 2 = 셋째 문단 apple
+편집 기호 보기 | O | F8 문단 | 4-ops.docx | do 문단/편집 기호 보기; do 문단/편집 기호 보기
+스타일 만들기·고치기 | O | F8 스타일 | 4-ops.docx | at 2; key ctrl+e; do 스타일/이 모양으로; field 0 내모양; tap 확인; xml styles.xml 내모양
+테마 색·글꼴 | N | | |
+[삽입]
+쪽 나누기 | O | ⌘/Ctrl+Enter | 4-ops.docx | at 3; do 삽입/쪽 나누기; is 쪽 = 2
+줄 바꿈·탭 | O | Shift+Enter · Tab | 4-ops.docx | at 3; do 삽입/줄 바꿈; key tab; xml document.xml <w:br/>
+표 넣기 | O | 도구 막대 → 표 · F8 삽입 | 4-ops.docx | at 4; do 삽입/표; field 0 4; field 1 5; tap 확인; at 표:3,3; type cell; is 표:3,3 = cell
+표 그리기 | N | | |
+그림 | O | F8 삽입 → 그림 | |
+도형 | O | F8 삽입 → 도형 | 4-ops.docx | at 3; do 삽입/도형; tap 타원; field 0 도형글; tap 확인; xml document.xml prst="ellipse"
+아이콘·3D | N | | |
+SmartArt | N | | |
+차트 | O | F8 삽입 → 차트 | 4-ops.docx | at 3; do 삽입/차트; tap 꺾은선; xml charts/ lineChart
+글상자 | O | F8 삽입 → 글상자 | 4-ops.docx | at 3; do 삽입/글상자; field 0 상자글; tap 확인; xml document.xml txbxContent
+워드아트 | N | | |
+첫 글자 장식 | N | | |
+하이퍼링크 | O | ⌘/Ctrl+K | 4-ops.docx | at 2:0-3; do 삽입/링크; field 0 https://example.com; tap 확인; xml document.xml.rels example.com
+책갈피 | O | F8 삽입 | 4-ops.docx | at 2; do 삽입/책갈피; tap 여기에 새; field 0 표시1; tap 확인; xml document.xml w:name="표시1"
+상호 참조 | O | F8 삽입(책갈피의 글) | 4-ops.docx | at 2; do 삽입/책갈피; tap 여기에 새; field 0 표시1; tap 확인; at 4; do 삽입/상호 참조; tap 표시1; xml document.xml REF 표시1
+머리글 | O | F8 삽입 | 4-ops.docx | do 삽입/머리글; field 0 우리 부서; tap 확인; xml word/header 우리 부서
+바닥글 | O | F8 삽입 | 4-ops.docx | do 삽입/바닥글; field 1 끝글; tap 확인; xml word/footer 끝글
+쪽 번호 | O | F8 삽입 | 4-ops.docx | do 삽입/쪽 번호; tap 아래 가운데  1 / 9; xml word/footer NUMPAGES
+날짜·시간 | O | F8 삽입 | 4-ops.docx | at 5; do 삽입/날짜·시간; tap 열 때마다; xml document.xml DATE
+수식 | N | 있는 수식은 글로 보임 | |
+기호 | O | F8 삽입 | blank.docx | do 삽입/기호; tap 단위; tap ℃; is 1 = ℃
+표지 | O | F8 삽입 | 4-ops.docx | do 삽입/표지; field 0 표지글; tap 확인; is 1 = 표지글; is 쪽 = 2
+필드·문서 요소 | O | F8 삽입 | 4-ops.docx | at 5; do 삽입/필드; tap 전체 쪽 수; xml document.xml NUMPAGES
+OLE 개체 | X | | |
+온라인 비디오·스크린샷 | X | | |
+[표]
+칸 글 고치기·칸 이동 | O | Tab · Shift+Tab | 5-table.docx | at 표:1,1; key tab; type x; is 표:1,2 = x수량
+아래에 줄 추가 | O | 도구 막대 → 표 | 5-table.docx | at 표:2,1; do 표/아래에 줄; is 표:3,1 = ; is 표:4,1 = 풀
+줄 지우기 | O | 도구 막대 → 표 | 5-table.docx | at 표:2,1; do 표/줄 지우기; is 표:2,1 = 풀
+위에 줄 추가 | O | 도구 막대 → 표 | 5-table.docx | at 표:2,1; do 표/위에 줄; is 표:2,1 = ; is 표:3,1 = 가위
+열 추가 | O | 도구 막대 → 표 | 5-table.docx | at 표:1,2; do 표/왼쪽에 열; is 표:1,3 = 수량
+열 지우기 | O | 도구 막대 → 표 | 5-table.docx | at 표:1,2; do 표/열 지우기; is 표:1,2 = 금액
+표 지우기 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/표 지우기; noxml document.xml <w:tbl>
+칸 합치기 | O | F8 표 | 5-table.docx | at 표:2,1,3,2; do 표/칸 합치기; xml document.xml w:gridSpan w:val="2"; xml document.xml w:vMerge
+칸·표 나누기 | O | F8 표 → 칸 나누기 | 5-table.docx | at 표:2,1; do 표/칸 나누기; field 0 1; field 1 3; tap 확인; is 표:2,4 = 12
+행 높이·열 너비 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/줄 높이; field 0 20; field 1 40; tap 확인; xml document.xml w:trHeight w:val="1133"
+자동 맞춤 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/쪽 너비에; xml document.xml w:type="pct"
+칸 세로 맞춤 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/칸 세로 맞춤; tap 가운데; xml document.xml w:vAlign w:val="center"
+글자 방향 | O | F8 표(화면에는 가로로 보임) | 5-table.docx | at 표:1,1; do 표/칸 글자 방향; tap 세로; xml document.xml tbRlV
+표 스타일 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/표 스타일; tap 파랑 머리줄; xml styles.xml TvBlue
+칸 음영 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/칸 음영; tap 색 FFFF00; xml document.xml w:fill="FFFF00"
+테두리 | O | F8 표 | 5-table.docx | at 표:1,1,2,2; do 표/표 테두리; tap 바깥쪽만; tap 두 줄; xml document.xml w:val="double"
+머리글 행 반복 | O | F8 표(워드에서 되풀이) | 5-table.docx | at 표:1,1; do 표/머리글 행; xml document.xml <w:tblHeader
+표 정렬 | O | F8 표 → 이 열로 줄 정렬 | 5-table.docx | at 표:1,2; do 표/이 열로; tap 내림차순; is 표:2,1 = 풀
+표 계산식 | O | F8 표 → 계산식 | 5-table.docx | at 표:4,2; do 표/계산식; tap 위의 칸 합계; is 표:4,2 = 62
+글과 표 바꾸기 | O | F8 표 | 5-table.docx | at 표:1,1; do 표/표를 글로; noxml document.xml <w:tbl>
+[그림·개체]
+크기 바꾸기 | O | F8 개체 | 1-sample.docx | at 글:그림 앞; key right down; key home; do 개체/크게
+옮기기·글 배치 | N | 글 줄 안에 놓음 | |
+자르기 | O | F8 개체 → 자르기 | |
+돌리기 | O | F8 개체 | 4-ops.docx | at 3; do 삽입/도형; tap 삼각형; field 0 ; tap 확인; do 개체/오른쪽으로 90도; xml document.xml rot="5400000"
+보정·그림 스타일 | N | | |
+채우기·윤곽 | O | F8 개체 | 4-ops.docx | at 3; do 삽입/도형; tap 사각형; field 0 ; tap 확인; do 개체/채우기 색; tap 색 FF0000; xml document.xml val="FF0000"
+맞춤·순서·묶기 | N | | |
+대체 텍스트 | O | F8 개체 | 4-ops.docx | at 3; do 삽입/차트; tap 원; do 개체/대체 텍스트; field 0 설명글; tap 확인; xml document.xml descr="설명글"
+[쪽·참조]
+여백 | O | F8 쪽·참조 | 4-ops.docx | do 쪽·참조/여백; tap 좁게; xml document.xml w:left="720"
+용지 방향 | O | F8 쪽·참조 | 4-ops.docx | do 쪽·참조/용지 방향; tap 가로; xml document.xml landscape
+용지 크기 | O | F8 쪽·참조 | 4-ops.docx | do 쪽·참조/용지 크기; tap B5; xml document.xml w:w="10318"
+단 | N | | |
+구역 나누기 | N | | |
+줄 번호 | P | 파일에 적히고 화면에는 안 보임 | 4-ops.docx | do 쪽·참조/줄 번호; xml document.xml lnNumType
+하이픈 넣기 | P | 파일에 적히고 화면에는 안 보임 | 4-ops.docx | do 쪽·참조/하이픈; xml settings.xml autoHyphenation
+워터마크 | O | F8 쪽·참조 | 4-ops.docx | do 쪽·참조/워터마크; tap 대외비; xml word/header 대외비
+쪽 색 | O | F8 쪽·참조 | 4-ops.docx | do 쪽·참조/쪽 색; tap 색 FFC000; xml document.xml w:background
+쪽 테두리 | O | F8 쪽·참조 | 4-ops.docx | do 쪽·참조/쪽 테두리; tap 두 줄; xml document.xml pgBorders
+세로쓰기 | N | | |
+목차 | O | F8 쪽·참조 | 1-sample.docx | at 1; do 쪽·참조/목차 넣기; xml document.xml TOC \o
+각주 | O | F8 쪽·참조 | 4-ops.docx | at 3; do 쪽·참조/각주 넣기; field 0 각주글; tap 확인; xml footnotes.xml 각주글
+미주 | O | F8 쪽·참조 | 4-ops.docx | at 3; do 쪽·참조/미주 넣기; field 0 미주글; tap 확인; xml endnotes.xml 미주글
+인용·참고 문헌 | N | | |
+캡션 | O | F8 쪽·참조 | 4-ops.docx | at 3; do 쪽·참조/캡션; tap 그림; field 0 설명; tap 확인; is 4 = 그림 1  설명
+그림 목차 | N | | |
+색인 | N | | |
+봉투·레이블 | N | | |
+편지 병합 | X | | |
+[검토]
+메모 달기 | O | Shift+F2 | |
+메모 답글 | O | 메모 목록 → 답글 | |
+메모 해결 | O | 메모 목록 | |
+메모 고치기·지우기 | O | 메모 목록 | |
+메모 목록·찾아가기 | O | F4 | |
+단어 수 | O | F8 검토 | 4-ops.docx | do 검토/단어 수; until 낱말; tap 확인
+변경 내용 추적 | O | F8 검토 | 4-ops.docx | do 검토/변경 내용 추적; wait 1; clear; xml settings.xml trackRevisions
+변경 내용 수락·거부 | O | F8 검토 | 6-track.docx | expect 추적; do 검토/모두 받아들이기; noxml document.xml <w:ins; noxml document.xml <w:del
+변경 표시 방식 | O | F8 검토 → 변경 표시 보기 | 6-track.docx | do 검토/변경 표시 보기; do 검토/변경 표시 보기
+문서 비교·병합 | N | | |
+편집 제한 | O | F8 검토(읽기 전용으로 표시) | 4-ops.docx | do 검토/편집 제한; xml settings.xml documentProtection
+잉크 | N | | |
+소리 내어 읽기 | N | | |
+맞춤법·동의어 | X | | |
+번역 | X | | |
+[보기·도구]
+인쇄 모양 | O | 늘 이 모양 | 4-ops.docx | expect 1 / 1쪽
+확대·축소 | O | ⌘/Ctrl + = · - | 4-ops.docx | do 보기/크게; expect 112%
+읽기 모드 | O | F8 보기 | 4-ops.docx | do 보기/읽기 모드; at 2; type x; is 2 = 가나다 첫째 문단입니다 Hello World
+웹·초안 보기 | N | | |
+개요 보기 | N | | |
+여러 쪽 보기 | N | | |
+눈금자 | N | | |
+탐색 창 | O | F8 보기 | 1-sample.docx | do 보기/탐색 창; tap 　2. 긴 글
+창 나누기·새 창 | N | | |
+매크로 | X | | |
+추가 기능 | X | | |
+Copilot·받아쓰기 | X | | |

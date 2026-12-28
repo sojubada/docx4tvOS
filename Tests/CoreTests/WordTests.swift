@@ -111,7 +111,7 @@ final class WordTests: XCTestCase {
 
     func testMemos() throws {
         let (d, m) = try open()
-        m.attachment = d.memos
+        m.attachment = d.extras
         let e = WordMemoEditor(model: m, dialect: d.dialect)
         XCTAssertTrue(e.threads().isEmpty)
         let p = path(m, "이 문서는"), rev = m.revision
@@ -133,7 +133,7 @@ final class WordTests: XCTestCase {
         XCTAssertEqual(MemoText.digest(l), MemoText.digest(e.threads()))
         XCTAssertEqual(l[0].items.map(\.text), ["이 표현을 바꿔 주십시오\n둘째 줄", "바꿨습니다"]); XCTAssertTrue(l[1].done); XCTAssertEqual(l[2].items[0].text, "고친 메모")
         // 다시 연 문서에 답글을 달고 지운다.
-        let m2 = TextEditorModel(blocks: d2.blocks, dialect: d2.dialect); m2.attachment = d2.memos
+        let m2 = TextEditorModel(blocks: d2.blocks, dialect: d2.dialect); m2.attachment = d2.extras
         let e2 = WordMemoEditor(model: m2, dialect: d2.dialect)
         e2.reply(l[0].id, "확인", author: "박"); e2.delete(l[1].id)
         XCTAssertEqual(e2.threads().map(\.items.count), [3, 1])
@@ -151,7 +151,7 @@ final class WordTests: XCTestCase {
 
     func testReplyToForeignMemo() throws {
         let src = try Data(contentsOf: fixtures.appendingPathComponent("3-memo.docx")), d = try WordDocument(data: src)
-        let m = TextEditorModel(blocks: d.blocks, dialect: d.dialect); m.attachment = d.memos
+        let m = TextEditorModel(blocks: d.blocks, dialect: d.dialect); m.attachment = d.extras
         let e = WordMemoEditor(model: m, dialect: d.dialect)
         XCTAssertEqual(e.threads().first?.items.first?.author, "김검토")
         // 손대지 않으면 메모 부분은 바이트까지 그대로다.

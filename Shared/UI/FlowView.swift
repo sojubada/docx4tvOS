@@ -23,6 +23,9 @@ final class FlowView: UIView {
     /// 메모가 달린 범위. 글 위에 옅은 색과 오른쪽 여백의 말풍선으로 보인다.
     struct Mark { let id: String; let from: Pos; let to: Pos; let done: Bool }
     var marks: [Mark] = [] { didSet { setNeedsDisplay() } }
+    /// 종이마다 글 아래에 먼저 그릴 것(머리글·쪽 테두리 등).
+    var furniture: ((CGContext, CGRect, Int, Int) -> Void)?
+    var chart: ((String) -> ChartSpec?)? { didSet { painter.chart = chart } }
     private var bubbles: [(id: String, rect: CGRect)] = []
     func bubble(at p: CGPoint) -> String? { let d = toDoc(p); return bubbles.first { $0.rect.insetBy(dx: -4, dy: -4).contains(d) }?.id }
 
@@ -97,6 +100,8 @@ final class FlowView: UIView {
         }
         clampOffset(); placeCaret(); setNeedsDisplay(); onMove?()
     }
+    /// 커서가 있는 줄을 화면 위쪽에 둔다.
+    func toTop() { guard let c = layout.caret(model.focus) else { return }; offset.y = c.minY * zoom - 40; clampOffset(); placeCaret(); setNeedsDisplay(); onMove?() }
     private func placeCaret() {
         guard let c = layout.caret(model.focus) else { caret.frame = .zero; return }
         let p = toView(c.origin)
@@ -117,11 +122,12 @@ final class FlowView: UIView {
         c.translateBy(x: originX, y: padTop - offset.y)
         c.scaleBy(x: zoom, y: zoom)
         let view = CGRect(origin: toDoc(rect.origin), size: CGSize(width: rect.width / zoom, height: rect.height / zoom))
-        for p in layout.pages where p.rect.maxY >= view.minY && p.rect.minY <= view.maxY {
+        for (i, p) in layout.pages.enumerated() where p.rect.maxY >= view.minY && p.rect.minY <= view.maxY {
             c.setFillColor(paper.cgColor)
             if style == .pages { c.setShadow(offset: CGSize(width: 0, height: 2), blur: 10, color: UIColor.black.withAlphaComponent(0.35).cgColor) }
             c.fill(p.rect)
             c.setShadow(offset: .zero, blur: 0, color: nil)
+            furniture?(c, p.rect, i, layout.pages.count)
         }
         painter.back(c, layout, view)
         drawMarks(c, view)

@@ -1,0 +1,163 @@
+# 이름 | 상태(O 됨 · P 일부 · N 없음 · X 범위 밖) | 앱에서 하는 법 | 시험 문서 | 시험 명령(; 로 나눔)
+# 시험 명령은 Shared/App/Autopilot.swift 의 말이다. 비어 있으면 손으로 볼 것.
+@xlsx4tvOS
+[파일·인쇄]
+새 문서 | O | 첫 화면 → 새 문서 | blank.xlsx | at A1; type 7; key enter; is A1 = 7
+열기(기기·WebDAV·FTP) | O | 첫 화면 → 이 기기 · 서버 | | 
+저장 | O | ⌘/Ctrl+S · F8 파일 | |
+다른 이름·다른 곳에 저장 | O | ⇧⌘/Ctrl+S | 4-ops.xlsx | do 파일/다른 이름; wait 0.6; key esc
+자동 저장·복구 | O | 저절로(첫 화면에 자동 저장본) | |
+최근 문서 | O | 첫 화면 | |
+인쇄·미리보기 | O | ⌘/Ctrl+P | 4-ops.xlsx | do 파일/인쇄; until 용지; key esc
+인쇄 대상(시트·고른 칸) | O | 인쇄 화면 → 인쇄할 것 | 4-ops.xlsx | at A1:B3; do 파일/인쇄; until 인쇄할 것; key esc
+용지·방향 고르기 | O | 인쇄 화면 | 4-ops.xlsx | do 파일/인쇄; until 방향; key esc
+배율 맞춤 | O | 인쇄 화면 → 맞춤 | 4-ops.xlsx | do 파일/인쇄; until 폭에 맞춤; key esc
+눈금선 인쇄 | O | 인쇄 화면 → 눈금선 | 4-ops.xlsx | do 파일/인쇄; until 눈금선; key esc
+인쇄 영역 정하기 | O | F8 보기·쪽 | 4-ops.xlsx | at A1:E8; do 보기·쪽/인쇄 영역으로 정하기; xml workbook.xml $A$1:$E$8
+인쇄 제목 정하기 | O | F8 보기·쪽 | 4-ops.xlsx | at A1; do 보기·쪽/쪽마다 되풀이할 제목 행; xml workbook.xml $1:$1
+여백 정하기 | O | F8 보기·쪽 → 여백 | 4-ops.xlsx | do 보기·쪽/여백; tap 좁게; xml sheet1.xml left="0.25"
+쪽 나누기 넣기 | O | F8 보기·쪽 | 4-ops.xlsx | at A4; do 보기·쪽/여기서 쪽 나누기·잇기; xml sheet1.xml rowBreaks
+머리글·바닥글 | O | F8 보기·쪽 → 머리글·바닥글 | 4-ops.xlsx | do 보기·쪽/머리글·바닥글(쪽 번호); tap 아래 가운데에; xml sheet1.xml oddFooter
+서식 파일로 시작 | O | 첫 화면 → 새 문서 → 가계부 등 | |
+PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.xlsx | do 파일/PDF 로 내보내기; until 내보낼 이름; tap 취소
+CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보내기 | 5-list.csv | is B2 = 홍, 길동; do 파일/이 시트를 CSV; until 내보낼 이름; tap 취소
+옛 형식(xls) 열기 | N | | |
+매크로 파일(xlsm) 열기 | O | 열고 저장해도 매크로가 남음(실행은 안 됨) | |
+암호 문서 | N | | |
+문서 속성 | O | F8 파일 → 문서 정보 | 4-ops.xlsx | do 파일/문서 정보; field 0 시험 제목; tap 확인; xml docProps/core.xml 시험 제목
+버전 기록 | X | | |
+공유·동시 편집 | X | | |
+[편집]
+값 입력·고치기 | O | 칸에서 바로 치기 · F2 | 4-ops.xlsx | at C2; type 20; key enter; is C2 = 20; is E2 = 60000
+되돌리기·다시 하기 | O | ⌘/Ctrl+Z · Y | 4-ops.xlsx | at C2; type 20; key enter; key ctrl+z; is C2 = 12; key ctrl+y; is C2 = 20
+복사·오려 두기·붙이기 | O | ⌘/Ctrl+C · X · V | 4-ops.xlsx | at E2; key ctrl+c; at H2; key ctrl+v; xml sheet1.xml F2*G2
+아래·오른쪽 채우기 | O | ⌘/Ctrl+D · R | 4-ops.xlsx | at A2:A4; key ctrl+d; is A4 = 가위
+내용 지우기 | O | Delete | 4-ops.xlsx | at A2; key del; is A2 = 
+찾기 | O | ⌘/Ctrl+F | 4-ops.xlsx | do 편집/찾기·바꾸기; field 0 광주; tap 확인; expect 광주
+주소로 가기 | O | ⌘/Ctrl+G | 4-ops.xlsx | key ctrl+g; field 0 D7; tap 확인; expect D7
+범위·행·열·전체 고르기 | O | Shift+방향키 · 끌기 · ⌘/Ctrl+A | 4-ops.xlsx | at A1; key shift+down shift+right; expect A1:B2; key ctrl+a; expect A1:
+골라 붙이기(값·서식·행열 바꿈) | O | F8 편집 → 골라 붙이기 | 4-ops.xlsx | at E2; key ctrl+c; at H2; do 편집/골라 붙이기; tap 값만; is H2 = 36000; noxml sheet1.xml r="H2"><f>
+서식 복사(붓) | O | F8 서식 → 서식 복사 · 바르기 | 4-ops.xlsx | at A1; key ctrl+b; do 서식/서식 복사; at C3; do 서식/서식 바르기; xml sheet1.xml r="C3" s=
+바꾸기 | O | ⌘/Ctrl+F | 4-ops.xlsx | do 편집/찾기·바꾸기; field 0 부산; field 1 울산; tap 확인; tap 이 시트에서; is B3 = 울산; is B6 = 울산
+조건으로 칸 고르기 | N | | |
+연속 자료 채우기 | O | 처음 한두 칸과 채울 칸을 고르고 F8 편집 → 이어 채우기 | blank.xlsx | at A1; type 1; key enter; type 3; key enter; at A1:A5; do 편집/이어 채우기; is A5 = 9
+빠른 채우기 | N | | |
+자동 완성 | N | | |
+서식 지우기 | O | F8 서식 | 4-ops.xlsx | at A1; key ctrl+b; do 서식/서식 지우기; noxml sheet1.xml r="A1" s="1"
+행 넣기 | O | 도구 막대 · F8 편집 | 4-ops.xlsx | at A3; do 편집/위에 행 넣기; is A3 = ; is A4 = 풀; xml sheet1.xml SUM(C2:C8)
+열 넣기 | O | 도구 막대 · F8 편집 | 4-ops.xlsx | at C1; do 편집/왼쪽에 열 넣기; is D1 = 수량; xml sheet1.xml D2*E2
+행 지우기 | O | 도구 막대 · F8 편집 | 4-ops.xlsx | at A3; do 편집/행 지우기; is A3 = 종이; xml sheet1.xml SUM(C2:C6)
+열 지우기 | O | 도구 막대 · F8 편집 | 4-ops.xlsx | at B1; do 편집/열 지우기; is B1 = 수량; xml sheet1.xml B2*C2
+칸 넣기·밀기 | N | | |
+[칸 서식]
+굵게 | O | ⌘/Ctrl+B | 4-ops.xlsx | at A1; do 서식/굵게; xml styles.xml <b
+기울임 | O | ⌘/Ctrl+I | 4-ops.xlsx | at A1; do 서식/기울임; xml styles.xml <i
+밑줄 | O | ⌘/Ctrl+U | 4-ops.xlsx | at A1; do 서식/밑줄; xml styles.xml <u
+가로 정렬 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/가운데; xml styles.xml horizontal="center"
+소수 자리 늘리기·줄이기 | O | 도구 막대 → 숫자 모양 | 4-ops.xlsx | at D4; do 서식/숫자 모양; tap 소수 자리 늘리기; is D4 = 45.50
+열 너비 | O | F8 맞춤·칸 → 열 너비 | 4-ops.xlsx | at B1; do 맞춤·칸/열 너비; field 0 25; tap 확인; xml sheet1.xml width="25
+글자 색 | O | 도구 막대 · F8 서식 | 4-ops.xlsx | at A1; do 서식/글자 색; tap 색 C00000; xml styles.xml FFC00000
+칸 색 | O | 도구 막대 · F8 서식 | 4-ops.xlsx | at A1; do 서식/칸 색; tap 색 FFFF00; xml styles.xml FFFFFF00
+테두리 | O | 도구 막대 · F8 서식 | 4-ops.xlsx | at A1:C3; do 서식/테두리; tap 바깥쪽만; tap 굵은 선; xml styles.xml medium
+표시 형식 | O | 도구 막대 · F8 서식 | 4-ops.xlsx | at D3; do 서식/숫자 모양; tap 1,234 쉼표; is D3 = 1,200
+글꼴 바꾸기 | O | F8 서식 → 글꼴 | 4-ops.xlsx | at A1; do 서식/글꼴; tap 바탕; xml styles.xml 바탕
+글자 크기 | O | 도구 막대 가± · F8 서식 | 4-ops.xlsx | at A1; do 서식/글자 크기; field 0 22; tap 확인; xml styles.xml val="22"
+취소선 | O | ⌘/Ctrl+5 | 4-ops.xlsx | at A1; do 서식/취소선; xml styles.xml <strike
+칸 일부 글자만 서식 | N | | |
+무늬·그라데이션 | N | | |
+세로 정렬 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/세로 가운데; xml styles.xml vertical="center"
+자동 줄 바꿈 | O | 도구 막대 · F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/자동 줄 바꿈; xml styles.xml wrapText="1"
+들여쓰기 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/들여쓰기 늘리기; xml styles.xml indent="1"
+글자 방향 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/글자 방향; tap 위로 45도; xml styles.xml textRotation="45"
+칸 합치기 | O | 도구 막대 · F8 맞춤·칸 | 4-ops.xlsx | at A10:C10; do 맞춤·칸/칸 합치기·나누기; xml sheet1.xml A10:C10; do 맞춤·칸/칸 합치기·나누기; noxml sheet1.xml A10:C10
+사용자 지정 표시 형식 | O | F8 서식 → 표시 형식 직접 적기 | 4-ops.xlsx | at C2; do 서식/표시 형식 직접 적기; field 0 0"개"; tap 확인; is C2 = 12개
+칸 스타일 | O | F8 서식 → 칸 스타일 | 4-ops.xlsx | at A1; do 서식/칸 스타일; tap 좋음; xml styles.xml FFC6EFCE
+표로 서식 | O | ⌘/Ctrl+T | 4-ops.xlsx | at A1:D7; do 삽입·개체/표로 만들기·풀기; tap 파랑; xml tables/ A1:D7
+조건부 서식 만들기 | O | F8 데이터 → 조건부 서식 | 4-ops.xlsx | at C2:C7; do 데이터/조건부 서식; tap 이 값보다 크면; field 0 40; tap 확인; tap 빨강; xml sheet1.xml greaterThan
+조건부 서식 관리 | P | 지우기만(순서·고치기는 없음) | 4-ops.xlsx | at C2:C7; do 데이터/조건부 서식; tap 막대로 보기; xml sheet1.xml dataBar; do 데이터/조건부 서식 지우기; tap 이 시트 모두; noxml sheet1.xml dataBar
+행 높이 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/행 높이; field 0 40; tap 확인; xml sheet1.xml ht="40"
+행·열 숨기기 | O | F8 맞춤·칸 | 4-ops.xlsx | at A3; do 맞춤·칸/행 숨기기; xml sheet1.xml hidden="1"; do 맞춤·칸/숨긴 행 보이기; noxml sheet1.xml hidden="1"
+테마 | N | | |
+[시트]
+시트 이동 | O | ⌘/Ctrl+PageUp·Down · 이름표 | 4-ops.xlsx | key ctrl+pgdn; is A1 = 37
+추가 | O | F8 시트 → 새 시트 | 4-ops.xlsx | do 시트/새 시트; xml workbook.xml Sheet1
+지우기 | O | F8 시트 | 4-ops.xlsx | at 참조!A1; do 시트/시트 지우기; tap 지우기; noxml workbook.xml 참조
+이름 바꾸기 | O | F8 시트 | 4-ops.xlsx | do 시트/이름 바꾸기; field 0 매출; tap 확인; xml workbook.xml 매출; xml sheet2.xml 매출!E8
+옮기기·복사 | O | F8 시트 | 4-ops.xlsx | do 시트/오른쪽으로 옮기기; at 참조!A1; do 시트/시트 복사; xml workbook.xml 참조 (2)
+숨기기 | O | F8 시트 | 4-ops.xlsx | at 참조!A1; do 시트/시트 숨기기; xml workbook.xml hidden; do 시트/숨긴 시트 보이기; tap 참조; noxml workbook.xml state="hidden"
+탭 색 | O | F8 시트 → 이름표 색 | 4-ops.xlsx | do 시트/이름표 색; tap 색 FF0000; xml sheet1.xml tabColor
+여러 시트 묶기 | N | | |
+시트 보호 | O | F8 시트(암호 없이) | 4-ops.xlsx | do 시트/시트 보호; xml sheet1.xml sheetProtection
+통합 문서 보호 | N | | |
+[수식]
+수식 입력·고치기 | O | = 으로 시작 | 4-ops.xlsx | at C10; type =C2+C3; key enter; is C10 = 62
+칸을 눌러 참조 넣기 | O | 수식을 쓰다가 방향키·마우스 | 4-ops.xlsx | at C9; type =; key up; type *2; key enter; is C9 = 700
+자동 다시 계산 | O | 저절로 | 4-ops.xlsx | at C2; type 100; key enter; is C8 = 438
+자동 합계 | O | Alt+= | 4-ops.xlsx | at D8; do 수식/합계; key enter; is D8 = 12045.5
+함수(일부만 계산) | P | 약 220개. 모르는 함수는 파일의 값을 지킴 | 4-ops.xlsx | at H2; type =xlookup("종이",a2:a7,d2:d7); key enter; is H2 = 45.5
+함수 마법사 | P | F8 수식 → 함수 고르기(인수 설명 창은 없음) | 4-ops.xlsx | at H2; do 수식/함수 고르기; tap 자주 쓰는 것; tap MAX; type c2:c7; key enter; is H2 = 200
+이름 정의 | O | F8 수식 → 이름 붙이기 | 4-ops.xlsx | at C2:C7; do 수식/이름 붙이기; field 0 수량들; tap 확인; xml workbook.xml 수량들
+F4 절대 참조 바꾸기 | O | 수식을 쓰다가 F4 | 4-ops.xlsx | at H2; type =c2; key f4; key enter; xml sheet1.xml $C$2
+배열 수식·동적 배열 | P | 파일의 값을 지킴(펼치지는 않음) | |
+참조 추적 | N | | |
+수식 보기 | O | F8 수식 → 수식 보이기 | 4-ops.xlsx | do 수식/수식 보이기; xml sheet1.xml showFormulas="1"
+오류 검사·단계 계산 | N | | |
+조사식 | N | | |
+계산 옵션 | N | | |
+[삽입]
+차트 만들기 | O | F8 삽입·개체 → 차트 만들기 | 4-ops.xlsx | at A1:C5; do 삽입·개체/차트 만들기; tap 세로 막대; xml charts/chart barChart
+차트 종류·요소 고치기 | O | 차트 고르고 Enter | 4-ops.xlsx | at A1:C5; do 삽입·개체/차트 만들기; tap 세로 막대; key enter; tap 종류 바꾸기; tap 원; xml charts/chart pieChart; key enter; tap 제목; field 0 원차트; tap 확인; xml charts/chart 원차트
+표 | O | ⌘/Ctrl+T | 4-ops.xlsx | at A1:D7; key ctrl+t; tap 초록; xml tables/ TableStyleMedium7; at A2; key ctrl+t; tap 표 풀기; noxml sheet1.xml tablePart
+피벗 테이블 | N | | |
+피벗 차트 | N | | |
+슬라이서·시간 막대 | N | | |
+스파크라인 | N | | |
+그림 | O | F8 삽입·개체 → 그림 넣기 | |
+도형 | O | F8 삽입·개체 → 도형 넣기 | 4-ops.xlsx | at G4; do 삽입·개체/도형 넣기; tap 타원; field 0 도형글; tap 확인; xml drawings/drawing 도형글
+SmartArt·아이콘 | N | | |
+글상자·워드아트 | O | F8 삽입·개체 → 글상자 넣기(워드아트는 없음) | 4-ops.xlsx | at G4; do 삽입·개체/글상자 넣기; field 0 상자글; tap 확인; xml drawings/drawing 상자글
+하이퍼링크 | O | ⌘/Ctrl+K | 4-ops.xlsx | at A2; do 삽입·개체/링크; field 0 https://example.com; tap 확인; xml sheet1.xml.rels example.com
+기호 | O | F8 삽입·개체 → 기호 | blank.xlsx | at A1; do 삽입·개체/기호; tap 단위; tap ℃; key enter; is A1 = ℃
+수식 개체 | N | | |
+개체 옮기기·크기 | O | 고르고 방향키 · Alt+방향키 · 끌기 | 4-ops.xlsx | at G4; do 삽입·개체/글상자 넣기; field 0 상자; tap 확인; key right alt+down; key del; noxml sheet1.xml 상자
+3D 맵 | X | | |
+OLE 개체 | X | | |
+[데이터]
+정렬 | O | 도구 막대 · F8 데이터 | 4-ops.xlsx | at C2; do 데이터/내림차순 정렬; is C2 = 200; is A2 = 종이; is C8 = 350
+필터 | O | 도구 막대 · F8 데이터 | 4-ops.xlsx | at B2; do 데이터/필터 걸기; do 데이터/이 열에서 골라 보기; tap 값 하나만; tap 서울; xml sheet1.xml hidden="1"
+고급 필터 | N | | |
+텍스트 나누기 | O | F8 데이터 → 글을 나눠 여러 열로 | 4-ops.xlsx | at G1; do 데이터/글을 나눠; tap 쉼표; is H1 = 나; is I2 = 바
+중복 지우기 | O | F8 데이터 | 4-ops.xlsx | at A1:D7; do 데이터/중복된 줄 지우기; is A6 = 칼
+데이터 유효성 | O | F8 데이터 → 입력 제한 | 4-ops.xlsx | at B2; do 데이터/입력 제한; tap 목록에서; field 0 서울,부산; tap 확인; type x; key enter; expect 넣을 수 없는; tap 확인; is B2 = 서울
+통합 | N | | |
+그룹·윤곽 | O | F8 데이터 → 묶기 | 4-ops.xlsx | at A2:A4; do 데이터/행 묶기; xml sheet1.xml outlineLevel="1"
+부분합 | N | | |
+가상 분석 | N | | |
+예측 시트 | N | | |
+외부 데이터·파워 쿼리 | X | | |
+데이터 모델 | X | | |
+해 찾기·분석 도구 | X | | |
+[검토]
+메모 달기 | O | Shift+F2 | |
+메모 답글 | O | 메모 목록 → 답글 | |
+메모 해결 | O | 메모 목록 | |
+메모 고치기·지우기 | O | 메모 목록 | |
+메모 목록·찾아가기 | O | F4 | 3-memo.xlsx | until 옛 노트
+노트(옛 메모) | O | 메모 목록 | 3-memo.xlsx | until 옛 노트
+범위 편집 허용 | N | | |
+잉크 | N | | |
+맞춤법 | X | | |
+번역 | X | | |
+[보기·도구]
+확대·축소 | O | ⌘/Ctrl + = · - | 4-ops.xlsx | key ctrl+=; expect 118%
+수식 입력줄·머리글 | O | 늘 보임 | 4-ops.xlsx | at E2; expect =C2*D2
+합계·평균 상태 표시 | O | 여러 칸 고르기 | 4-ops.xlsx | at C2:C4; expect 합계 262
+틀 고정 정하기 | O | F8 보기·쪽 | 4-ops.xlsx | at B2; do 보기·쪽/여기서 틀 고정; xml sheet1.xml topLeftCell="B2"
+창 나누기 | N | | |
+새 창·나란히 | N | | |
+눈금선 감추기 | O | F8 보기·쪽 | 4-ops.xlsx | do 보기·쪽/눈금선 보기; xml sheet1.xml showGridLines="0"
+쪽 나누기 미리 보기 | N | | |
+사용자 지정 보기 | N | | |
+매크로 | X | | |
+추가 기능 | X | | |
+Copilot | X | | |

@@ -8,5 +8,7 @@ for r in xlsx4tvos pptx4tvos; do
     [ -d "$d" ] || continue
     rm -rf "../$r/$d"; mkdir -p "$(dirname "../$r/$d")"; cp -R "$d" "../$r/$d"
   done
+  # 기능 목록과 시험 도구(엑셀·시험 문서는 원본 저장소에만 둔다)
+  rm -rf "../$r/mcp"; mkdir -p "../$r/mcp"; cp -R mcp/features mcp/build_list.py mcp/tvtest_mcp.py "../$r/mcp/"
   cp Package.swift "../$r/Package.swift"; cp .gitignore "../$r/.gitignore" 2>/dev/null || true
 done

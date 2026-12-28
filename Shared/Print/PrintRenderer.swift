@@ -76,6 +76,23 @@ enum PrintRenderer {
         if stop() { throw ZipError("취소했습니다") }
     }
 
+    /// PDF 로 내보내기: 쪽마다 제 크기 그대로(가로는 가로로).
+    static func pdfData(_ pages: [PrintPage], name: String) throws -> Data {
+        let d = NSMutableData()
+        guard let to = CGDataConsumer(data: d as CFMutableData), let c = CGContext(consumer: to, mediaBox: nil, [kCGPDFContextTitle: name, kCGPDFContextCreator: AppProfile.current.name] as CFDictionary) else { throw ZipError("PDF 를 만들지 못했습니다") }
+        for p in pages {
+            autoreleasepool {
+                var box = CGRect(origin: .zero, size: p.size)
+                c.beginPage(mediaBox: &box)
+                c.translateBy(x: 0, y: p.size.height); c.scaleBy(x: 1, y: -1); c.clip(to: box)
+                p.draw(c)
+                c.endPage()
+            }
+        }
+        c.closePDF()
+        return d as Data
+    }
+
     private static func pdf(_ pages: [PrintPage], _ t: PrintTicket, _ name: String, _ u: URL, _ stop: () -> Bool, _ progress: (Int) -> Void) throws {
         var box = CGRect(x: 0, y: 0, width: t.paper.width, height: t.paper.height)
         guard let c = CGContext(u as CFURL, mediaBox: &box, [kCGPDFContextTitle: name, kCGPDFContextCreator: AppProfile.current.name] as CFDictionary) else { throw ZipError("PDF 를 만들지 못했습니다") }

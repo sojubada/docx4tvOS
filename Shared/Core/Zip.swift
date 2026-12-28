@@ -74,6 +74,11 @@ struct ZipArchive {
         }
     }
 
+    /// 같은 내용인가(새로 쓴 것이 없는가). 항목마다 압축된 바이트를 견준다.
+    func same(_ o: ZipArchive) -> Bool { stamp == o.stamp }
+    /// 쓰거나 지울 때마다 바뀌는 표.
+    private(set) var stamp = 0
+    private static var clock = 0
     var names: [String] { entries.map(\.name) }
     func contains(_ name: String) -> Bool { index[name] != nil }
 
@@ -92,6 +97,7 @@ struct ZipArchive {
 
     /// 넣거나 바꾼다. 있던 항목은 자리를 지킨다([Content_Types].xml 이 앞에 있어야 하는 프로그램이 있다).
     mutating func write(_ name: String, _ data: Data) throws {
+        Self.clock += 1; stamp = Self.clock
         let packed = try Self.deflate(data)
         let stored = packed.count >= data.count
         let old = index[name].map { entries[$0] }
@@ -102,6 +108,7 @@ struct ZipArchive {
     }
 
     mutating func remove(_ name: String) {
+        Self.clock += 1; stamp = Self.clock
         guard let i = index[name] else { return }
         entries.remove(at: i)
         index = Dictionary(uniqueKeysWithValues: entries.enumerated().map { ($1.name, $0) })

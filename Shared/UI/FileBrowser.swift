@@ -11,6 +11,9 @@ final class FileBrowserViewController: UIViewController, UITableViewDataSource, 
     private var token = 0
     private var focusName: String?
 
+    /// 문서 대신 다른 파일(그림 등)을 고를 때: 볼 확장자와 받을 곳.
+    var pick: (exts: [String], done: (Data, String) -> Void)?
+
     init(local: String) { server = nil; path = local; super.init(nibName: nil, bundle: nil) }
     init(server s: WebDAVServer, path p: String) { server = s; path = p; client = RemoteClients.make(s); super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }
@@ -44,14 +47,14 @@ final class FileBrowserViewController: UIViewController, UITableViewDataSource, 
 
     private func load() {
         token += 1
-        let mine = token, ext = AppProfile.current.ext
+        let mine = token, p = AppProfile.current, exts = pick?.exts ?? [p.ext] + p.keeps + p.opens, ext = pick == nil ? p.ext : "그림"
         head.text = atRoot ? (server?.displayName ?? "이 기기") : (path as NSString).lastPathComponent
         sub.text = "읽는 중…"
         spin.startAnimating()
         let show: ([Row], String?) -> Void = { [weak self] all, note in
             guard let self, mine == self.token else { return }
             self.spin.stopAnimating()
-            let pick = all.filter { !$0.name.hasPrefix(".") && !$0.name.hasPrefix("~$") && ($0.folder || ($0.name as NSString).pathExtension.lowercased() == ext) }
+            let pick = all.filter { !$0.name.hasPrefix(".") && !$0.name.hasPrefix("~$") && ($0.folder || ($0.name as NSString).pathExtension.lowercased().isIn(exts)) }
                 .sorted { $0.folder != $1.folder ? $0.folder : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             var out: [Row] = []
             if !self.atRoot || self.server == nil { out.append(Row(name: "상위 폴더", path: "..", folder: true, size: 0, date: nil)) }
@@ -119,6 +122,21 @@ final class FileBrowserViewController: UIViewController, UITableViewDataSource, 
         guard rows.indices.contains(i.row) else { return }
         let r = rows[i.row]
         if r.path == ".." { up() } else if r.folder { path = r.path; load() }
+        else if let pick {
+            let l: FileLocation = server.map { .remote(server: $0.id, path: r.path) } ?? .local(path: r.path), wait = LoadingViewController(r.name)
+            present(wait, animated: false)
+            FileStore.shared.read(l, progress: { wait.progress($0) }) { [weak self] got in
+                guard let self, !wait.cancelled else { return }
+                wait.dismiss(animated: false) {
+                    switch got {
+                    case .failure(let e): self.message("읽지 못했습니다", e.localizedDescription)
+                    case .success(let d):
+                        if let e = self.navigationController?.viewControllers.last(where: { $0 is EditorViewController }) { self.navigationController?.popToViewController(e, animated: false) }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { pick.done(d, r.name) }
+                    }
+                }
+            }
+        }
         else { DocumentOpener.open(DocumentRef(location: server.map { .remote(server: $0.id, path: r.path) } ?? .local(path: r.path), name: r.name), from: self) }
     }
     func handleKey(code: Int, modifiers: UIKeyModifierFlags) -> Bool {
@@ -258,7 +276,7 @@ final class ServerFormViewController: UIViewController {
 /// 단축키 설명서. 앱마다의 표는 AppProfile.shortcuts 하나에서 나온다.
 final class HelpViewController: UIViewController, KeyCommandTarget {
     private static let common: [(String, String)] = [
-        ("⌘/Ctrl + S", "저장 (처음엔 어디에 저장할지 물어봄)"), ("⌘/Ctrl + Shift + S", "다른 곳·다른 이름으로 저장"), ("⌘/Ctrl + P", "인쇄 (AirPrint)"), ("⌘/Ctrl + Z · Y", "되돌리기 · 다시 하기"),
+        ("⌘/Ctrl + S", "저장 (처음엔 어디에 저장할지 물어봄)"), ("⌘/Ctrl + Shift + S", "다른 곳·다른 이름으로 저장"), ("F8", "모든 기능"), ("⌘/Ctrl + P", "인쇄 (AirPrint)"), ("⌘/Ctrl + Z · Y", "되돌리기 · 다시 하기"),
         ("⌘/Ctrl + C · X · V", "복사 · 오려 두기 · 붙이기"), ("⌘/Ctrl + B · I · U", "굵게 · 기울임 · 밑줄"), ("⌘/Ctrl + F", "찾기"), ("⌘/Ctrl + + · − · 0", "크게 · 작게 · 맞춤"),
         ("F10 · Esc", "도구 막대로 / 문서로"), ("⌘/Ctrl + W", "닫기"), ("한/영 · Shift+Space", "한글 ↔ 영문"),
         ("Shift + F2", "메모 달기 (⌘/Ctrl + Alt + M)"), ("F4", "메모 목록 보기·감추기"),
@@ -295,3 +313,5 @@ final class HelpViewController: UIViewController, KeyCommandTarget {
         return false
     }
 }
+
+extension String { func isIn(_ l: [String]) -> Bool { l.contains(self) } }

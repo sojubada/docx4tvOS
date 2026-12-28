@@ -163,8 +163,25 @@ final class TextEditorModel {
 
     // MARK: 고치기(되돌리기 기록 없이)
 
+    /// 변경 추적을 켰을 때: 지운 글은 없애지 않고 지운 표시로 남기고, 넣은 글은 표시로 감싼다.
+    var tracker: TextTracking?
+
     private func rawDeleteSelection() {
         guard hasSelection else { return }
+        if let tr = tracker {
+            let (a, _) = ordered, forward = Pos.less(focus, anchor)
+            for (path, r) in selectedRanges() where !r.isEmpty {
+                blocks.edit(path) { l, i in
+                    guard case .para(let p) = l[i] else { return }
+                    l[i] = .para(p.replacing(r, with: tr.deleted(p.slice(r))))
+                }
+            }
+            // 지운 표시는 한 글자 자리를 차지한다. ← 로 지울 때는 그 앞, Delete 로 지울 때는 그 뒤에 선다.
+            focus = a
+            if forward, let p = para(a.path), a.offset < p.length, p.ns.character(at: a.offset) == 0xFFFC, a.offset + 1 <= p.length { focus.offset += 1 }
+            anchor = focus
+            return
+        }
         let (a, b) = ordered
         if a.path == b.path {
             blocks.edit(a.path) { l, i in
@@ -201,6 +218,7 @@ final class TextEditorModel {
                 piece.style = dialect.charStyle(rPr: piece.props, in: p.style)
             }
             piece.content = .text(s)
+            if let tr = tracker { piece = tr.inserted(piece) }
             l[i] = .para(p.replacing(focus.offset..<focus.offset, with: [piece]))
         }
         focus.offset += s.utf16.count
@@ -377,6 +395,7 @@ final class TextEditorModel {
                 made = piece
             }
             piece.content = .text(settled + now)
+            if let tr = tracker { piece = tr.inserted(piece) }
             l[i] = .para(p.replacing(r, with: (settled + now).isEmpty ? [] : [piece]))
         }
         if made != nil { pending = nil }
@@ -407,6 +426,12 @@ final class TextEditorModel {
             if let v = q.size { s.size = v }
             if let v = q.color { s.color = v }
             if let v = q.highlight { s.highlight = v }
+            if let v = q.font { s.font = v }
+            if let v = q.vert { s.vert = v }
+            if let v = q.underlineKind { s.underlineKind = v; s.underline = true }
+            if let v = q.spacing { s.spacing = v }
+            if let v = q.scale { s.scale = v }
+            if let v = q.hidden { s.hidden = v }
         }
         return s
     }
@@ -456,7 +481,7 @@ final class TextEditorModel {
 
     // MARK: 표
 
-    private var tableSpot: (table: Path, row: Int, cell: Int)? {
+    var tableSpot: (table: Path, row: Int, cell: Int)? {
         let p = focus.path
         guard p.count >= 4 else { return nil }
         let t = Path(p.dropLast(3))
@@ -542,10 +567,71 @@ final class TextEditorModel {
         changed()
     }
 
+    /// 구조를 직접 고친다(되돌리기 한 번). f 가 새 커서 자리를 주면 거기로 간다.
+    func change(attachment a: Any? = nil, _ f: (inout [Block]) -> Pos?) {
+        commit(); checkpoint()
+        var b = blocks
+        let to = f(&b)
+        blocks = b; if let a { attachment = a }
+        paths = blocks.paragraphPaths()
+        if paths.isEmpty { paths = [[0]] }
+        focus = clamp(to ?? focus); anchor = to == nil ? clamp(anchor) : focus
+        changed()
+    }
+    /// 고른 문단(없으면 커서 문단)을 하나씩 바꾼다.
+    func mapParas(_ f: (Para) -> Para) {
+        let l = hasSelection ? selectedRanges().map(\.0) : [focus.path], (a, z) = (anchor, focus)
+        change { b in for p in l { b.edit(p) { k, i in if case .para(let x) = k[i] { k[i] = .para(f(x)) } } }; return nil }
+        setSelection(anchor: a, focus: z)
+    }
+    /// 커서 자리에 조각을 넣는다(고른 것은 지운다).
+    func insert(pieces: [Piece], attachment a: Any? = nil) {
+        commit(); checkpoint(); rawDeleteSelection()
+        if let a { attachment = a }
+        blocks.edit(focus.path) { l, i in if case .para(let p) = l[i] { l[i] = .para(p.replacing(focus.offset..<focus.offset, with: pieces)) } }
+        focus.offset += pieces.reduce(0) { $0 + $1.length }; anchor = focus
+        changed()
+    }
+    /// 고른 글의 글자를 바꾼다(대소문자 등). 서식은 그대로.
+    func mapText(_ f: (String) -> String) {
+        guard hasSelection else { return }
+        let (a, z) = (anchor, focus)
+        commit(); checkpoint()
+        for (path, r) in selectedRanges() where !r.isEmpty {
+            blocks.edit(path) { l, i in
+                guard case .para(let p) = l[i] else { return }
+                let (up, right) = p.split(r.upperBound), (left, mid) = p.with(pieces: up).split(r.lowerBound)
+                l[i] = .para(p.with(pieces: left + mid.map { x in guard case .text(let t) = x.content else { return x }; let n = f(t); var q = x; if n.utf16.count == t.utf16.count { q.content = .text(n) }; return q } + right))
+            }
+        }
+        changed(); setSelection(anchor: a, focus: z)
+    }
+    /// 커서 바로 앞이나 뒤(또는 고른 한 글자)에 있는 개체.
+    var objectHere: (path: Path, at: Int, obj: Obj)? {
+        let (a, b) = ordered
+        guard let p = para(a.path) else { return nil }
+        let want = hasSelection && a.path == b.path && b.offset - a.offset == 1 ? [a.offset] : [a.offset, a.offset - 1]
+        for o in want where o >= 0 {
+            var pos = 0
+            for x in p.pieces { if case .object(let ob) = x.content, ob.length == 1, pos == o { switch ob.kind { case .tab, .lineBreak, .pageBreak, .deleted: break; default: return (a.path, o, ob) } }; pos += x.length }
+        }
+        return nil
+    }
+    func replaceObject(_ path: Path, _ at: Int, with o: Obj?, attachment a: Any? = nil) {
+        change(attachment: a) { b in
+            b.edit(path) { l, i in
+                guard case .para(let p) = l[i], var x = p.slice(at..<(at + 1)).first else { return }
+                if let o { x.content = .object(o) }
+                l[i] = .para(p.replacing(at..<(at + 1), with: o == nil ? [] : [x]))
+            }
+            return nil
+        }
+    }
+
     // MARK: 찾기
 
     /// 지금 자리 다음(또는 앞)에서 찾아 고른다. 끝까지 가면 처음부터.
-    func find(_ q: String, forward: Bool = true) -> Bool {
+    func find(_ q: String, forward: Bool = true, exact: Bool = false, word: Bool = false) -> Bool {
         guard !q.isEmpty, !paths.isEmpty else { return false }
         commit()
         let from = forward ? ordered.1 : ordered.0
@@ -563,7 +649,15 @@ final class TextEditorModel {
                 range = NSRange(location: 0, length: hi)
             }
             guard range.length > 0 else { continue }
-            let hit = p.ns.range(of: q, options: forward ? [.caseInsensitive] : [.caseInsensitive, .backwards], range: range)
+            var o: NSString.CompareOptions = exact ? [] : [.caseInsensitive]; if !forward { o.insert(.backwards) }
+            var hit = p.ns.range(of: q, options: o, range: range)
+            // 낱말 전체만: 양옆이 글자면 다음 것을 본다.
+            while word, hit.location != NSNotFound {
+                func letter(_ i: Int) -> Bool { i >= 0 && i < len && UnicodeScalar(UInt32(p.ns.character(at: i))).map(CharacterSet.alphanumerics.contains) == true }
+                if !letter(hit.location - 1), !letter(NSMaxRange(hit)) { break }
+                let r = forward ? NSRange(location: hit.location + 1, length: NSMaxRange(range) - hit.location - 1) : NSRange(location: range.location, length: NSMaxRange(hit) - 1 - range.location)
+                hit = r.length > 0 ? p.ns.range(of: q, options: o, range: r) : NSRange(location: NSNotFound, length: 0)
+            }
             if hit.location != NSNotFound {
                 setSelection(anchor: Pos(path: paths[i], offset: hit.location), focus: Pos(path: paths[i], offset: NSMaxRange(hit)))
                 return true
@@ -599,6 +693,12 @@ final class TextEditorModel {
         changed()
         return count
     }
+}
+
+protocol TextTracking: AnyObject {
+    /// 지울 조각들 → 남길 것(지운 표시).
+    func deleted(_ p: [Piece]) -> [Piece]
+    func inserted(_ p: Piece) -> Piece
 }
 
 /// 문단 끝 표시에 글자 속성을 적는 형식(발표 문서)이 따른다.

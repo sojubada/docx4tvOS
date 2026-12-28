@@ -18,6 +18,13 @@ struct AppProfile {
     let shortcuts: [(String, String)]
     /// 바이트를 받아 편집 화면을 만든다. 백그라운드에서 불린다. 못 열면 던진다.
     let open: (Data, DocumentRef) throws -> (() -> EditorViewController)
+    /// 열 수만 있는 다른 형식(csv·txt 등). 열면 이 앱의 형식으로 바뀐다.
+    var opens: [String] = []
+    /// 그대로 저장하는 형제 형식(xlsm 등).
+    var keeps: [String] = []
+    /// 새 문서의 본(이름, 만드는 법). 빈 문서는 따로 있다.
+    var templates: [(String, () throws -> Data)] = []
+    func keeps(_ name: String) -> Bool { let e = (name as NSString).pathExtension.lowercased(); return e == ext || keeps.contains(e) }
 
     static var current: AppProfile = AppMain.profile
 }

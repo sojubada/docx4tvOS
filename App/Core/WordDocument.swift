@@ -2,15 +2,19 @@ import Foundation
 
 /// 문서(docx) 읽기·쓰기. 본문만 고치고, 손대지 않은 문단은 원문을 그대로 다시 쓴다.
 final class WordDocument {
-    private(set) var package: OfficePackage
+    var package: OfficePackage
     let part: String
-    private let xml: XDocument
-    private let body: XNode
+    let xml: XDocument
+    let body: XNode
     let dialect: WordDialect
     let blocks: [Block]
     let memos: WordMemos
 
-    struct Page { var w = 595.3, h = 841.9, top = 72.0, bottom = 72.0, left = 72.0, right = 72.0 }
+    /// 본문 글 밖에서 함께 되돌려지는 것: 메모, 새 부분(그림·머리글·스타일 등)이 든 꾸러미, 쪽 색.
+    struct Extras { var memos: WordMemos; var package: OfficePackage; var background: UInt32?; var backgroundChanged = false }
+    var extras: Extras { Extras(memos: memos, package: package, background: Num.hex(xml.root.child("background")?.attr("color"))) }
+
+    struct Page: Equatable { var w = 595.3, h = 841.9, top = 72.0, bottom = 72.0, left = 72.0, right = 72.0, header = 36.0, footer = 36.0 }
     let page: Page
 
     init(data: Data) throws {
@@ -23,35 +27,44 @@ final class WordDocument {
         dialect = WordDialect(package: package, part: main, prefix: b.prefix)
         blocks = dialect.blocks(b.children)
         memos = WordMemos(package: package, part: main, body: b)
+        page = Self.page(b.children.last { $0.local == "sectPr" })
+    }
+    static func page(_ sect: XNode?) -> Page {
         var pg = Page()
-        if let s = b.children.last(where: { $0.local == "sectPr" }) {
+        if let s = sect {
             func tw(_ n: XNode?, _ a: String) -> Double? { n?.attr(a).flatMap(Double.init).map { $0 / 20 } }
             let sz = s.child("pgSz"), m = s.child("pgMar")
             pg.w = tw(sz, "w") ?? pg.w; pg.h = tw(sz, "h") ?? pg.h
             pg.top = abs(tw(m, "top") ?? pg.top); pg.bottom = abs(tw(m, "bottom") ?? pg.bottom)
             pg.left = tw(m, "left") ?? pg.left; pg.right = tw(m, "right") ?? pg.right
+            pg.header = tw(m, "header") ?? 36; pg.footer = tw(m, "footer") ?? 36
         }
         if pg.w - pg.left - pg.right < 60 { pg.left = 36; pg.right = 36 }
         if pg.h - pg.top - pg.bottom < 60 { pg.top = 36; pg.bottom = 36 }
-        page = pg
+        return pg
     }
 
     func image(_ part: String) -> Data? { try? package.zip.read(part) }
 
-    func save(_ blocks: [Block], _ memos: WordMemos? = nil) throws -> Data { try saver(blocks, memos)() }
+    func save(_ blocks: [Block], _ memos: WordMemos? = nil) throws -> Data { var e = extras; if let memos { e.memos = memos }; return try saver(blocks, e)() }
 
     /// 저장할 재료를 지금(메인에서) 떠 두고, 무거운 일은 돌려준 함수가 뒤에서 한다.
-    func saver(_ source: [Block], _ m: WordMemos? = nil) throws -> () throws -> Data {
-        var out = package
+    func saver(_ source: [Block], _ e: Extras) throws -> () throws -> Data {
+        var out = e.package
         try dialect.flush(into: &out)
-        let memos = m ?? self.memos
+        let memos = e.memos
         let blocks = dialect.tidy(source, known: Set(memos.list.keys))
         let (xml, body, part, dialect) = (self.xml, self.body, self.part, self.dialect)
         return {
             var out = out, doc = xml
             try memos.write(into: &out, part: part, w: dialect.w, alive: Set(WordDialect.spans(blocks).map(\.id)))
             let newBody = body.with(children: dialect.build(blocks))
-            doc.root = xml.root.with(children: xml.root.children.map { $0 === body ? newBody : $0 })
+            var kids = xml.root.children.map { $0 === body ? newBody : $0 }
+            if e.backgroundChanged {
+                kids.removeAll { $0.local == "background" }
+                if let c = e.background { kids.insert(XNode(dialect.w + "background", [(dialect.w + "color", Num.hex(c))]), at: 0) }
+            }
+            doc.root = xml.root.with(children: kids)
             try out.zip.write(part, doc.data())
             return out.zip.serialized()
         }
@@ -85,26 +98,31 @@ final class WordDocument {
 
 final class WordDialect: TextDialect {
     let w: String                              // "w:" 같은 접두어
-    private let package: OfficePackage
-    private let rels: [String: OfficePackage.Rel]
-    private var styles: [String: XNode] = [:]
-    private var defaultPara: String?
-    private var defaultTable: String?
-    private var docRPr: XNode?, docPPr: XNode?
-    private var headingIDs: [Int: String] = [:]
-    private var fonts: [String: String] = [:]
-    private(set) var numbering: XDocument?
-    private var numberingPart: String?
-    private var numberingChanged = false
-    private var levels: [String: [Int: Level]] = [:]
-    private let part: String
+    var package: OfficePackage
+    var stylesPart: String?
+    var styleOrder: [String] = []
+    var rels: [String: OfficePackage.Rel]
+    var styles: [String: XNode] = [:]
+    var defaultPara: String?
+    var defaultTable: String?
+    var docRPr: XNode?, docPPr: XNode?
+    var headingIDs: [Int: String] = [:]
+    var fonts: [String: String] = [:]
+    var themeColors: [String: UInt32] = [:]
+    var numbering: XDocument?
+    var numberingPart: String?
+    var numberingChanged = false
+    var levels: [String: [Int: Level]] = [:]
+    let part: String
 
     struct Level { var format: String; var text: String; var start: Int; var left: Double?; var hanging: Double? }
 
     init(package: OfficePackage, part: String, prefix: String) {
         w = prefix; self.package = package; self.part = part
         rels = package.rels(part)
-        if let p = package.related(part, "theme"), let t = package.xmlIfPresent(p) {
+        if let p = package.related(part, "theme") ?? package.related("word/document.xml", "theme"), let t = package.xmlIfPresent(p) {
+            for c in t.root.first(where: { $0.local == "clrScheme" })?.elements ?? [] { themeColors[c.local] = Num.hex(c.elements.first?.attr("val")) ?? Num.hex(c.elements.first?.attr("lastClr")) }
+            for (a, b) in [("tx1", "dk1"), ("bg1", "lt1"), ("tx2", "dk2"), ("bg2", "lt2")] { themeColors[a] = themeColors[b] }
             for kind in ["major", "minor"] {
                 guard let f = t.root.first(where: { $0.local == kind + "Font" }) else { continue }
                 fonts[kind + "Ascii"] = f.child("latin")?.attr("typeface")
@@ -112,31 +130,47 @@ final class WordDialect: TextDialect {
                 fonts[kind + "EastAsia"] = ea.isEmpty ? f.all("font").first { $0.attr("script") == "Hang" }?.attr("typeface") : ea
             }
         }
-        if let p = package.related(part, "styles"), let s = package.xmlIfPresent(p) {
+        loadStyles()
+        numberingPart = package.related(part, "numbering")
+        numbering = numberingPart.flatMap { package.xmlIfPresent($0) }
+        readNumbering()
+    }
+    /// 되돌리기 등으로 꾸러미가 바뀌었으면 스타일과 연결을 다시 읽는다.
+    func sync(_ p: OfficePackage) {
+        let a = stylesPart.flatMap { try? package.zip.read($0) }, b = p.related(part, "styles").flatMap { try? p.zip.read($0) }
+        package = p; rels = p.rels(part)
+        if a != b { loadStyles() }
+    }
+    func loadStyles() {
+        styles = [:]; headingIDs = [:]; docRPr = nil; docPPr = nil; styleOrder = []; defaultPara = nil; defaultTable = nil
+        stylesPart = package.related(part, "styles") ?? package.related("word/document.xml", "styles")
+        if let p = stylesPart, let s = package.xmlIfPresent(p) {
             docRPr = s.root.path("docDefaults", "rPrDefault", "rPr")
             docPPr = s.root.path("docDefaults", "pPrDefault", "pPr")
             for st in s.root.all("style") {
                 guard let id = st.attr("styleId") else { continue }
-                styles[id] = st
+                styles[id] = st; styleOrder.append(id)
                 let isDefault = st.attr("default") == "1" || st.attr("default") == "true"
                 if isDefault, st.attr("type") == "paragraph" { defaultPara = id }
                 if isDefault, st.attr("type") == "table" { defaultTable = id }
                 if let n = st.child("name")?.attr("val")?.lowercased(), n.hasPrefix("heading "), let k = Int(n.dropFirst(8)) { headingIDs[k] = id }
             }
         }
-        numberingPart = package.related(part, "numbering")
-        numbering = numberingPart.flatMap { package.xmlIfPresent($0) }
-        readNumbering()
     }
 
     // MARK: 문단 스타일 이름(도구 막대에 보인다)
 
-    /// 이 문서에 있는 제목 1~3 과 본문.
+    /// 이 문서에서 고를 수 있는 문단 스타일. 본문이 먼저.
     var paragraphStyles: [(name: String, id: String?)] {
-        [("본문", nil)] + (1...3).compactMap { k in headingIDs[k].map { ("제목 \(k)", $0) } }
+        [("본문", nil)] + (1...6).compactMap { k in headingIDs[k].map { ("제목 \(k)", $0) } } + styleOrder.compactMap { id in
+            guard let s = styles[id], s.attr("type") == "paragraph", id != defaultPara, !headingIDs.values.contains(id), Num.on(s.child("semiHidden")) != true, let n = s.child("name")?.attr("val") else { return nil }
+            return (Self.koreanNames[n.lowercased()] ?? n, id)
+        }
     }
+    static let koreanNames = ["title": "큰 제목", "subtitle": "부제목", "quote": "인용", "intense quote": "강한 인용", "list paragraph": "목록 문단", "caption": "캡션", "no spacing": "간격 없음", "header": "머리글", "footer": "바닥글"]
+    var tableStyles: [(name: String, id: String)] { styleOrder.compactMap { id in styles[id].flatMap { $0.attr("type") == "table" && id != defaultTable ? ($0.child("name")?.attr("val") ?? id, id) : nil } } }
 
-    private func chain(_ id: String?) -> [XNode] {
+    func chain(_ id: String?) -> [XNode] {
         var out: [XNode] = [], cur = id, seen = Set<String>()
         while let c = cur, !seen.contains(c), let s = styles[c] {
             seen.insert(c); out.insert(s, at: 0); cur = s.child("basedOn")?.attr("val")
@@ -146,13 +180,23 @@ final class WordDialect: TextDialect {
 
     // MARK: 글자 속성
 
-    private func merge(_ s: inout CharStyle, _ r: XNode?) {
+    func merge(_ s: inout CharStyle, _ r: XNode?) {
         guard let r else { return }
         for n in r.children where n.kind == .element {
             switch n.local {
             case "b": s.bold = Num.on(n) ?? s.bold
             case "i": s.italic = Num.on(n) ?? s.italic
-            case "u": s.underline = (n.attr("val") ?? "single") != "none"
+            case "u":
+                let v = n.attr("val") ?? "single"; s.underline = v != "none"
+                s.underlineKind = v.hasPrefix("wav") ? "wave" : v.hasPrefix("dot") && !v.hasPrefix("dotD") ? "dotted" : v.lowercased().contains("dash") ? "dash" : ["double", "thick"].contains(v) ? v : "single"
+                s.underlineColor = Num.hex(n.attr("color"))
+            case "spacing": s.spacing = (n.attr("val").flatMap(Double.init) ?? 0) / 20
+            case "w": s.scale = max(0.1, (n.attr("val")?.replacingOccurrences(of: "%", with: "")).flatMap(Double.init) ?? 100) / 100
+            case "caps": s.caps = Num.on(n) == true ? 1 : s.caps == 1 ? 0 : s.caps
+            case "smallCaps": s.caps = Num.on(n) == true ? 2 : s.caps == 2 ? 0 : s.caps
+            case "outline": s.outline = Num.on(n) ?? false
+            case "shadow": s.shadow = Num.on(n) ?? false
+            case "bdr": s.boxed = !["none", "nil"].contains(n.attr("val") ?? "none")
             case "strike", "dstrike": s.strike = Num.on(n) ?? s.strike
             case "sz": if let v = n.attr("val").flatMap(Double.init), v > 0 { s.size = v / 2 }
             case "color": s.color = n.attr("val") == "auto" ? nil : Num.hex(n.attr("val")) ?? s.color
@@ -174,8 +218,8 @@ final class WordDialect: TextDialect {
         "darkYellow": 0x808000, "darkGray": 0xA9A9A9, "lightGray": 0xD3D3D3, "black": 0x000000, "white": 0xFFFFFF]
 
     /// 표 스타일이 주는 글자 기본값(머리줄 굵게·흰 글자 등). 표를 읽는 동안만 채워진다.
-    private var tableRPr: [XNode] = []
-    private var tablePPr: [XNode] = []
+    var tableRPr: [XNode] = []
+    var tablePPr: [XNode] = []
 
     func charStyle(rPr: XNode?, in para: ParaStyle) -> CharStyle {
         var s = para.base
@@ -184,16 +228,32 @@ final class WordDialect: TextDialect {
         return s
     }
 
-    private static let rOrder = ["rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow",
+    static let rOrder = ["rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow",
         "emboss", "imprint", "noProof", "snapToGrid", "vanish", "webHidden", "color", "spacing", "w", "kern", "position", "sz", "szCs",
         "highlight", "u", "effect", "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang", "eastAsianLayout", "specVanish", "oMath"]
-    private static let pOrder = ["pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers",
+    static let pOrder = ["pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers",
         "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN",
         "bidi", "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc",
         "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange"]
 
     func patched(rPr: XNode?, _ p: StylePatch) -> XNode? {
-        var r = rPr ?? XNode(w + "rPr")
+        var r = p.clear ? XNode(w + "rPr", [], rPr?.children.filter { ["ins", "del", "lang", "noProof"].contains($0.local) } ?? []) : rPr ?? XNode(w + "rPr")
+        func put(_ n: String, _ a: [(String, String)]?) { r = OOXMLText.put(r, n, a.map { XNode(w + n, $0.map { (w + $0.0, $0.1) }) }, order: Self.rOrder) }
+        if let id = p.charStyle { put("rStyle", id.map { [("val", $0)] }) }
+        if let f = p.font { put("rFonts", [("ascii", f), ("eastAsia", f), ("hAnsi", f), ("cs", f)]) }
+        if let v = p.vert { put("vertAlign", v == 0 ? nil : [("val", v > 0 ? "superscript" : "subscript")]) }
+        if let v = p.caps { put("caps", v == 1 ? [] : nil); put("smallCaps", v == 2 ? [] : nil) }
+        if let v = p.spacing { put("spacing", v == 0 ? nil : [("val", String(Int((v * 20).rounded())))]) }
+        if let v = p.scale { put("w", v == 1 ? nil : [("val", String(Int((v * 100).rounded())))]) }
+        if let v = p.outline { put("outline", v ? [] : nil) }
+        if let v = p.shadow { put("shadow", v ? [] : nil) }
+        if let v = p.hidden { put("vanish", v ? [] : nil) }
+        if let v = p.boxed { put("bdr", v ? [("val", "single"), ("sz", "4"), ("space", "0"), ("color", "auto")] : nil) }
+        if let v = p.shade { put("shd", v.map { [("val", "clear"), ("color", "auto"), ("fill", Num.hex($0))] }) }
+        if p.underlineKind != nil || p.underlineColor != nil {
+            let old = r.child("u"), k = p.underlineKind ?? old?.attr("val") ?? "single", c = p.underlineColor.map { $0.map(Num.hex) } ?? old?.attr("color")
+            put("u", [("val", k)] + (c.map { [("color", $0)] } ?? []))
+        }
         func flag(_ name: String, _ v: Bool?) {
             guard let v else { return }
             for n in [name, name + "Cs"] where n != "strikeCs" {
@@ -217,7 +277,7 @@ final class WordDialect: TextDialect {
 
     // MARK: 문단 속성
 
-    private func merge(_ s: inout ParaStyle, _ p: XNode?) {
+    func merge(_ s: inout ParaStyle, _ p: XNode?) {
         guard let p else { return }
         func tw(_ n: XNode, _ a: String) -> Double? { n.attr(a).flatMap(Double.init).map { $0 / 20 } }
         for n in p.children where n.kind == .element {
@@ -226,7 +286,8 @@ final class WordDialect: TextDialect {
                 switch n.attr("val") ?? "" {
                 case "center": s.align = .center
                 case "right", "end": s.align = .right
-                case "both", "distribute": s.align = .justify
+                case "both": s.align = .justify
+                case "distribute", "thaiDistribute": s.align = .distribute
                 default: s.align = .left
                 }
             case "ind":
@@ -252,6 +313,18 @@ final class WordDialect: TextDialect {
                 s.list = id == "0" ? nil : ListRef(num: id, level: lv)
             case "pageBreakBefore": s.pageBreakBefore = Num.on(n) ?? false
             case "shd": s.fill = Num.hex(n.attr("fill"))
+            case "keepNext": s.keepNext = Num.on(n) ?? false
+            case "keepLines": s.keepLines = Num.on(n) ?? false
+            case "tabs":
+                for t in n.all("tab") {
+                    guard let at = tw(t, "pos") else { continue }
+                    s.tabs.removeAll { abs($0.at - at) < 0.5 }
+                    if t.attr("val") != "clear" { s.tabs.append(TabStop(at: at, align: t.attr("val") == "center" ? .center : ["right", "end", "decimal"].contains(t.attr("val") ?? "") ? .right : .left, leader: t.attr("leader") ?? "")) }
+                }
+                s.tabs.sort { $0.at < $1.at }
+            case "pBdr":
+                func e(_ k: String) -> CellEdge { n.child(k).map { x in ["none", "nil"].contains(x.attr("val") ?? "none") ? CellEdge() : CellEdge(width: max(0.5, (x.attr("sz").flatMap(Double.init) ?? 4) / 8), color: Num.hex(x.attr("color")) ?? 0) } ?? CellEdge() }
+                let b = CellBorders(top: e("top"), left: e("left"), bottom: e("bottom"), right: e("right")); s.borders = b == CellBorders() ? nil : b
             default: break
             }
         }
@@ -280,9 +353,42 @@ final class WordDialect: TextDialect {
 
     func patched(pPr: XNode?, _ p: ParaPatch, current: ParaStyle) -> XNode? {
         var r = pPr ?? XNode(w + "pPr")
+        if p.clear { r = r.with(children: r.children.filter { ["sectPr", "pStyle", "numPr"].contains($0.local) }) }
         func put(_ n: String, _ x: XNode?) { r = OOXMLText.put(r, n, x, order: Self.pOrder) }
+        /// 여러 속성을 가진 것(spacing·ind)의 일부만 바꾼다.
+        func attrs(_ n: String, _ set: [(String, String?)]) {
+            let x = r.child(n)?.copy() ?? XNode(w + n)
+            for (k, v) in set { x.attrs.removeAll { XNode.localName($0.name) == k }; if let v { x.attrs.append((w + k, v)) } }
+            put(n, x.attrs.isEmpty ? nil : x)
+        }
+        func tw(_ d: Double) -> String { String(Int((d * 20).rounded())) }
+        if let l = p.line {
+            switch l {
+            case .multiple(let k): attrs("spacing", [("line", String(Int((k * 240).rounded()))), ("lineRule", "auto")])
+            case .exact(let v): attrs("spacing", [("line", tw(v)), ("lineRule", "exact")])
+            case .atLeast(let v): attrs("spacing", [("line", tw(v)), ("lineRule", "atLeast")])
+            }
+        }
+        if let v = p.before { attrs("spacing", [("before", tw(v)), ("beforeAutospacing", nil), ("beforeLines", nil)]) }
+        if let v = p.after { attrs("spacing", [("after", tw(v)), ("afterAutospacing", nil), ("afterLines", nil)]) }
+        if let v = p.left { attrs("ind", [("left", tw(v)), ("start", nil), ("leftChars", nil)]) }
+        if let v = p.right { attrs("ind", [("right", tw(v)), ("end", nil), ("rightChars", nil)]) }
+        if let v = p.first { attrs("ind", [("firstLine", v >= 0 ? tw(v) : nil), ("hanging", v < 0 ? tw(-v) : nil), ("firstLineChars", nil), ("hangingChars", nil)]) }
+        if let f = p.fill { put("shd", f.map { XNode(w + "shd", [(w + "val", "clear"), (w + "color", "auto"), (w + "fill", Num.hex($0))]) }) }
+        if let b = p.border {
+            let sides = ["top", "left", "bottom", "right"].filter(b.sides.contains)
+            put("pBdr", sides.isEmpty ? nil : XNode(w + "pBdr", [], sides.map { XNode(w + $0, [(w + "val", b.style), (w + "sz", b.style == "thick" ? "18" : "6"), (w + "space", "1"), (w + "color", Num.hex(b.color))]) }))
+        }
+        if let t = p.tabs {
+            let gone = current.tabs.filter { o in !t.contains { abs($0.at - o.at) < 0.5 } }.map { XNode(w + "tab", [(w + "val", "clear"), (w + "pos", tw($0.at))]) }
+            let l = gone + t.map { x in XNode(w + "tab", [(w + "val", x.align.rawValue)] + (x.leader.isEmpty ? [] : [(w + "leader", x.leader)]) + [(w + "pos", tw(x.at))]) }
+            put("tabs", l.isEmpty ? nil : XNode(w + "tabs", [], l))
+        }
+        func flag(_ n: String, _ v: Bool?) { if let v { put(n, XNode(w + n, v ? [] : [(w + "val", "0")])) } }
+        flag("keepNext", p.keepNext); flag("keepLines", p.keepLines); flag("pageBreakBefore", p.pageBreakBefore)
+        if let n = p.restart, let l = current.list { put("numPr", numPr(restartList(l, at: n), l.level)) }
         if let a = p.align {
-            let v = ["left": "left", "center": "center", "right": "right", "justify": "both"][a.rawValue] ?? "left"
+            let v = ["left": "left", "center": "center", "right": "right", "justify": "both", "distribute": "distribute"][a.rawValue] ?? "left"
             put("jc", XNode(w + "jc", [(w + "val", v)]))
         }
         if let s = p.styleID {
@@ -293,8 +399,9 @@ final class WordDialect: TextDialect {
             put("ind", nil)
             switch l {
             case .none: put("numPr", current.list == nil ? nil : numPr("0", 0))
-            case .bullet: put("numPr", numPr(ensureList(bullet: true), current.list?.level ?? 0))
-            case .number: put("numPr", numPr(ensureList(bullet: false), current.list?.level ?? 0))
+            case .bullet: put("numPr", numPr(ensureList(.bullet), current.list?.level ?? 0))
+            case .number: put("numPr", numPr(ensureList(.number), current.list?.level ?? 0))
+            default: put("numPr", numPr(ensureList(l), current.list?.level ?? 0))
             }
         }
         if let d = p.indentBy {
@@ -310,7 +417,7 @@ final class WordDialect: TextDialect {
         }
         return r.children.isEmpty ? nil : r
     }
-    private func numPr(_ id: String, _ level: Int) -> XNode {
+    func numPr(_ id: String, _ level: Int) -> XNode {
         XNode(w + "numPr", [], [XNode(w + "ilvl", [(w + "val", String(level))]), XNode(w + "numId", [(w + "val", id)])])
     }
 
@@ -327,7 +434,7 @@ final class WordDialect: TextDialect {
 
     // MARK: 번호 매기기
 
-    private func readNumbering() {
+    func readNumbering() {
         levels = [:]
         guard let root = numbering?.root else { return }
         var abs: [String: XNode] = [:]
@@ -353,35 +460,56 @@ final class WordDialect: TextDialect {
 
     func isBullet(_ l: ListRef) -> Bool { levels[l.num]?[l.level]?.format == "bullet" }
 
-    private var madeLists: [Bool: String] = [:]
-    private func ensureList(bullet: Bool) -> String {
-        if let id = madeLists[bullet] { return id }
+    var madeLists: [String: String] = [:]
+    /// 목록의 정의를 만들거나 다시 쓴다. 단계마다 모양이 다르다.
+    func ensureList(_ kind: ListKind) -> String {
+        let key = "\(kind)"
+        if let id = madeLists[key] { return id }
+        let bullet: Bool, marks: [String], formats: [String], texts: [String]
+        switch kind {
+        case .custom(let b, let f, let t):
+            bullet = b; marks = [t, "○", "■"]; formats = [f] + (f == "ganada" ? ["decimal", "ganada"] : ["lowerLetter", "lowerRoman"])
+            texts = (0..<9).map { k in t.replacingOccurrences(of: "%1", with: "%\(k + 1)") }
+        case .outline: bullet = false; marks = []; formats = ["decimal"]; texts = (0..<9).map { k in (0...k).map { "%\($0 + 1)" }.joined(separator: ".") + (k == 0 ? "." : "") }
+        case .bullet: bullet = true; marks = ["•", "○", "■"]; formats = []; texts = []
+        default: bullet = false; marks = []; formats = ["decimal", "lowerLetter", "lowerRoman"]; texts = (0..<9).map { "%\($0 + 1)." }
+        }
         let W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         var d = numbering ?? XDocument(root: XNode("w:numbering", [("xmlns:w", W)]))
         let q = d.root.prefix
         func next(_ el: String, _ a: String) -> Int { (d.root.all(el).compactMap { $0.attr(a).flatMap(Int.init) }.max() ?? 0) + 1 }
         let absID = next("abstractNum", "abstractNumId"), numID = next("num", "numId")
-        let marks = ["•", "○", "■"], formats = ["decimal", "lowerLetter", "lowerRoman"]
-        let lvls = (0..<9).map { k in
-            XNode(q + "lvl", [(q + "ilvl", "\(k)")], [
-                XNode(q + "start", [(q + "val", "1")]),
-                XNode(q + "numFmt", [(q + "val", bullet ? "bullet" : formats[k % 3])]),
-                XNode(q + "lvlText", [(q + "val", bullet ? marks[k % 3] : "%\(k + 1).")]),
-                XNode(q + "lvlJc", [(q + "val", "left")]),
-                XNode(q + "pPr", [], [XNode(q + "ind", [(q + "left", "\(400 * (k + 1))"), (q + "hanging", "400")])]),
-            ])
+        let lvls = (0..<9).map { k -> XNode in
+            let l = XNode(q + "lvl", [(q + "ilvl", "\(k)")]), hang = kind == .outline ? 400 + k * 140 : 400
+            l.children.append(XNode(q + "start", [(q + "val", "1")]))
+            l.children.append(XNode(q + "numFmt", [(q + "val", bullet ? "bullet" : formats[k % formats.count])]))
+            l.children.append(XNode(q + "lvlText", [(q + "val", bullet ? marks[k % marks.count] : texts[k])]))
+            l.children.append(XNode(q + "lvlJc", [(q + "val", "left")]))
+            l.children.append(XNode(q + "pPr", [], [XNode(q + "ind", [(q + "left", "\(400 * k + hang)"), (q + "hanging", "\(hang)")])]))
+            return l
         }
-        let a = XNode(q + "abstractNum", [(q + "abstractNumId", "\(absID)")], [XNode(q + "multiLevelType", [(q + "val", "hybridMultilevel")])] + lvls)
-        let n = XNode(q + "num", [(q + "numId", "\(numID)")], [XNode(q + "abstractNumId", [(q + "val", "\(absID)")])])
-        var kids = d.root.children
-        // abstractNum 은 모두 num 앞에 있어야 한다.
-        kids.insert(a, at: kids.firstIndex { $0.local == "num" } ?? kids.firstIndex { $0.local == "numIdMacAtCleanup" } ?? kids.count)
-        kids.insert(n, at: kids.firstIndex { $0.local == "numIdMacAtCleanup" } ?? kids.count)
-        d.root = d.root.with(children: kids)
+        let a = XNode(q + "abstractNum", [(q + "abstractNumId", "\(absID)")], [XNode(q + "multiLevelType", [(q + "val", kind == .outline ? "multilevel" : "hybridMultilevel")])] + lvls)
+        d.root = addNumbering(d.root, abstract: a, XNode(q + "num", [(q + "numId", "\(numID)")], [XNode(q + "abstractNumId", [(q + "val", "\(absID)")])]))
         numbering = d; numberingChanged = true
         readNumbering()
-        madeLists[bullet] = "\(numID)"
+        madeLists[key] = "\(numID)"
         return "\(numID)"
+    }
+    /// abstractNum 은 모두 num 앞에 있어야 한다.
+    func addNumbering(_ root: XNode, abstract a: XNode?, _ n: XNode) -> XNode {
+        var kids = root.children
+        if let a { kids.insert(a, at: kids.firstIndex { $0.local == "num" } ?? kids.firstIndex { $0.local == "numIdMacAtCleanup" } ?? kids.count) }
+        kids.insert(n, at: kids.firstIndex { $0.local == "numIdMacAtCleanup" } ?? kids.count)
+        return root.with(children: kids)
+    }
+    /// 같은 모양으로 새로 세는 목록.
+    func restartList(_ l: ListRef, at n: Int) -> String {
+        guard var d = numbering, let old = d.root.all("num").first(where: { $0.attr("numId") == l.num }), let ab = old.child("abstractNumId") else { return l.num }
+        let q = d.root.prefix, id = (d.root.all("num").compactMap { $0.attr("numId").flatMap(Int.init) }.max() ?? 0) + 1
+        let over = XNode(q + "lvlOverride", [(q + "ilvl", "\(l.level)")], [XNode(q + "startOverride", [(q + "val", "\(n)")])])
+        d.root = addNumbering(d.root, abstract: nil, XNode(q + "num", [(q + "numId", "\(id)")], [ab, over]))
+        numbering = d; numberingChanged = true; readNumbering()
+        return "\(id)"
     }
     func flush(into p: inout OfficePackage) throws {
         guard numberingChanged, let d = numbering else { return }
@@ -445,6 +573,9 @@ final class WordDialect: TextDialect {
                 case "hyperlink", "ins", "smartTag", "fldSimple", "moveTo":
                     collect(c.children, wraps + [XNode(c.name, c.attrs.map { ($0.name, $0.value) }, c.children.filter { $0.local.hasSuffix("Pr") })])
                 case "proofErr": break
+                case "del", "moveFrom":
+                    let t = Self.deletedText(c)
+                    out.append(Piece(content: .object(Obj(t.isEmpty ? .zero : .deleted(t), c, inRun: false)), props: nil, wraps: wraps, style: st.base))
                 case "sdt":
                     out.append(Piece(content: .object(Obj(.label(c.child("sdtContent")?.allText ?? "", w: 0, h: 0), c, inRun: false)), props: nil, wraps: wraps, style: st.base))
                 case "oMath", "oMathPara":
@@ -456,7 +587,9 @@ final class WordDialect: TextDialect {
         }
         func run(_ r: XNode, _ wraps: [XNode]) {
             let rPr = r.child("rPr")
-            let cs = charStyle(rPr: rPr, in: st)
+            var cs = charStyle(rPr: rPr, in: st)
+            if wraps.contains(where: { $0.local == "ins" || $0.local == "moveTo" }) { cs.tracked = 1 }
+            if wraps.contains(where: { $0.local == "hyperlink" }) { cs.link = true }
             func add(_ c: Piece.Content) { out.append(Piece(content: c, props: rPr, wraps: wraps, style: cs)) }
             for c in r.children where c.kind == .element && c !== rPr {
                 switch c.local {
@@ -467,12 +600,12 @@ final class WordDialect: TextDialect {
                 case "br": add(.object(Obj(c.attr("type") == "page" ? .pageBreak : c.attr("type") == "column" ? .zero : .lineBreak, c, inRun: true)))
                 case "cr": add(.object(Obj(.lineBreak, c, inRun: true)))
                 case "noBreakHyphen": add(.text("\u{2011}"))
-                case "drawing", "pict", "object", "AlternateContent": add(.object(Obj(drawing(c), c, inRun: true)))
+                case "drawing", "pict", "object", "AlternateContent": add(.object(object(c)))
                 case "sym":
                     let v = c.attr("char").flatMap { UInt32($0, radix: 16) }.flatMap(UnicodeScalar.init).map { String(Character($0)) } ?? "•"
                     add(.object(Obj(.label(OOXMLText.bullet(v), w: 0, h: 0), c, inRun: true)))
                 case "footnoteReference", "endnoteReference":
-                    add(.object(Obj(.label("[주]", w: 0, h: 0), c, inRun: true)))
+                    add(.object(Obj(.label("[" + (c.local == "endnoteReference" ? "미주" : "주") + (c.attr("id") ?? "") + "]", w: 0, h: 0), c, inRun: true)))
                 default: add(.object(Obj(.zero, c, inRun: true)))
                 }
             }
@@ -481,7 +614,17 @@ final class WordDialect: TextDialect {
         return Para(shell: XNode(n.name, n.attrs.map { ($0.name, $0.value) }), pPr: pPr, pieces: out, style: st, source: n)
     }
 
-    private func drawing(_ n: XNode) -> Obj.Kind {
+    static func deletedText(_ n: XNode) -> String { var t = ""; n.walk { if $0.local == "delText" || $0.local == "t" { t += $0.allText } else if $0.local == "tab" { t += " " } }; return t }
+
+    /// 그림·도형·차트 한 개. 돌림과 자름도 읽는다.
+    func object(_ n: XNode) -> Obj {
+        let o = Obj(drawing(n), n, inRun: true)
+        let src = n.local == "AlternateContent" ? (n.child("Choice") ?? n) : n
+        if let x = src.first(where: { $0.local == "xfrm" }) { o.turn = (x.attr("rot").flatMap(Double.init) ?? 0) / 60000 }
+        if let r = src.first(where: { $0.local == "srcRect" }) { o.crop = ["l", "t", "r", "b"].map { (r.attr($0).flatMap(Double.init) ?? 0) / 100_000 } }
+        return o
+    }
+    func drawing(_ n: XNode) -> Obj.Kind {
         // AlternateContent 는 새 형식(Choice)을 먼저 본다.
         let src = n.local == "AlternateContent" ? (n.child("Choice") ?? n) : n
         var w = 0.0, h = 0.0
@@ -501,12 +644,27 @@ final class WordDialect: TextDialect {
         if let rid, let r = rels[rid], !r.external, ["png", "jpg", "jpeg", "gif", "bmp", "tif", "tiff", "heic"].contains((r.target as NSString).pathExtension.lowercased()) {
             return .image(part: r.target, w: w > 1 ? w : 120, h: h > 1 ? h : 90)
         }
+        if let c = src.first(where: { $0.local == "chart" && $0.prefixedAttr("id") != nil }), let r = rels[c.prefixedAttr("id")!], package.zip.contains(r.target) { return .chart(part: r.target, w: w > 1 ? w : 300, h: h > 1 ? h : 200) }
+        if let s = src.first(where: { $0.local == "wsp" }) {
+            var k = Obj.Shape(), pr = s.child("spPr")
+            k.preset = pr?.child("prstGeom")?.attr("prst") ?? "rect"
+            func color(_ f: XNode?) -> UInt32? { guard let c = f?.child("solidFill")?.elements.first else { return nil }; return Num.hex(c.attr("val")) ?? (c.local == "sysClr" ? Num.hex(c.attr("lastClr")) : themeColors[c.attr("val") ?? ""]) }
+            k.fill = color(pr); let ln = pr?.child("ln"); k.line = color(ln); k.lineWidth = (ln?.attr("w").flatMap(Double.init) ?? 9525) / 12700
+            if pr?.child("noFill") == nil, k.fill == nil, let f = s.child("style")?.child("fillRef"), f.attr("idx") != "0" { k.fill = themeColors[f.elements.first?.attr("val") ?? ""] ?? 0x4472C4 }
+            pr = s.first { $0.local == "txbxContent" }
+            k.text = pr?.all("p").map(\.allText).joined(separator: "\n") ?? ""
+            if let r = pr?.first(where: { $0.local == "rPr" && $0.child("sz") != nil }) { k.size = (r.child("sz")?.attr("val").flatMap(Double.init) ?? 20) / 2 }
+            var auto: UInt32 = 0
+            if let f = k.fill { let l = Int(f >> 16 & 255) * 3 + Int(f >> 8 & 255) * 6 + Int(f & 255); auto = l < 1280 ? 0xFFFFFF : 0 }
+            k.textColor = Num.hex(pr?.first { $0.local == "color" }?.attr("val")) ?? auto
+            return .shape(k, w: max(w, 4), h: max(h, 1))
+        }
         let text = src.first(where: { $0.local == "txbxContent" })?.all("p").map(\.allText).joined(separator: " ") ?? ""
         let what = src.first(where: { $0.local == "chart" }) != nil ? "차트" : !text.isEmpty ? text : rid != nil ? "그림(EMF·WMF)" : "도형"
         return .label(what, w: max(w, 60), h: max(h, 20))
     }
 
-    private func table(_ n: XNode) -> Table {
+    func table(_ n: XNode) -> Table {
         let pr = n.child("tblPr")
         let styleNodes = chain(pr?.child("tblStyle")?.attr("val") ?? defaultTable)
         var borders: [String: CellEdge] = [:]
@@ -581,6 +739,8 @@ final class WordDialect: TextDialect {
                      grid: g, rows: rows, source: n, align: jc == "center" ? .center : ["right", "end"].contains(jc) ? .right : .left,
                      indent: tw(pr?.child("tblInd"), "w") ?? 0, padX: pad)
     }
+
+    func table(from n: XNode) -> Table { table(n) }
 
     // MARK: 쓰기
 

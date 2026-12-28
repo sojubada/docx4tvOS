@@ -251,7 +251,8 @@ extension WordDialect {
 
 struct WordMemoEditor {
     let model: TextEditorModel, dialect: WordDialect
-    var memos: WordMemos { model.attachment as? WordMemos ?? WordMemos() }
+    private func pack(_ m: WordMemos) -> Any? { guard var e = model.attachment as? WordDocument.Extras else { return nil }; e.memos = m; return e }
+    var memos: WordMemos { (model.attachment as? WordDocument.Extras)?.memos ?? WordMemos() }
 
     func threads() -> [MemoThread] { Self.threads(model.blocks, memos) }
     static func threads(_ blocks: [Block], _ m: WordMemos) -> [MemoThread] {
@@ -293,7 +294,7 @@ struct WordMemoEditor {
         var m = memos
         let id = fresh(m)
         m.list[id] = made(id, text, author, parent: nil); m.changed = true
-        model.transform(attachment: m) { dialect.addAnchor($0, id, a, b) }
+        model.transform(attachment: pack(m)) { dialect.addAnchor($0, id, a, b) }
         return id
     }
     @discardableResult func reply(_ root: String, _ text: String, author: String) -> String {
@@ -301,26 +302,26 @@ struct WordMemoEditor {
         let id = fresh(m)
         m.list[id] = made(id, text, author, parent: root); m.list[root]?.done = false; m.changed = true
         let last = threads().first { $0.id == root }?.items.last?.id ?? root
-        model.transform(attachment: m) { dialect.addReplyAnchor($0, id, after: last) }
+        model.transform(attachment: pack(m)) { dialect.addReplyAnchor($0, id, after: last) }
         return id
     }
     func edit(_ id: String, _ text: String) {
         var m = memos
         guard m.list[id] != nil else { return }
         m.list[id]!.text = TextEditorModel.cleanMultiline(text); m.list[id]!.node = nil; m.changed = true
-        model.transform(attachment: m) { $0 }
+        model.transform(attachment: pack(m)) { $0 }
     }
     func resolve(_ root: String, _ on: Bool) {
         var m = memos
         for t in threads() where t.id == root { for i in t.items { m.list[i.id]?.done = on } }
         m.changed = true
-        model.transform(attachment: m) { $0 }
+        model.transform(attachment: pack(m)) { $0 }
     }
     /// 첫 메모를 지우면 답글도 같이 지운다.
     func delete(_ id: String) {
         let ids = threads().first { $0.id == id }.map { Set($0.items.map(\.id)) } ?? [id]
         var m = memos
         m.changed = true
-        model.transform(attachment: m) { dialect.removeAnchors($0, ids) }
+        model.transform(attachment: pack(m)) { dialect.removeAnchors($0, ids) }
     }
 }

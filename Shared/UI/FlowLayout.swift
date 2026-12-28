@@ -21,10 +21,15 @@ final class ParaLayout {
 
     static let objectKey = NSAttributedString.Key("office.object")
     static let highlightKey = NSAttributedString.Key("office.highlight")
+    static let boxKey = NSAttributedString.Key("office.box")
+    /// 변경 추적: 넣은 글에 색을 입히고 지운 글을 보일까. 부호 보기: 문단 끝·탭·빈칸.
+    static var showsTracked = true { didSet { epoch += 1 } }
+    static var showsMarks = false { didSet { epoch += 1 } }
+    private static var epoch = 0
     static let strikeKey = NSAttributedString.Key("office.strike")
 
     static func make(_ p: Para, width: CGFloat, label: String?, defaultColor: UIColor) -> ParaLayout {
-        let key = "\(width)|\(label ?? "")"
+        let key = "\(width)|\(label ?? "")|\(epoch)"
         if let l = p.layout as? ParaLayout, l.key == key { return l }
         let l = ParaLayout(p, width: width, label: label, color: defaultColor, key: key)
         p.layout = l
@@ -50,7 +55,16 @@ final class ParaLayout {
             var a: [NSAttributedString.Key: Any] = [
                 .init(kCTFontAttributeName as String): FontBook.font(s),
                 .init(kCTForegroundColorAttributeName as String): (s.hidden ? UIColor.lightGray : s.color.map { Theme.rgb($0) } ?? color).cgColor]
-            if s.underline { a[.init(kCTUnderlineStyleAttributeName as String)] = CTUnderlineStyle.single.rawValue }
+            if s.underline || s.tracked == 1 {
+                let k: [String: Int32] = ["double": CTUnderlineStyle.double.rawValue, "thick": CTUnderlineStyle.thick.rawValue, "dotted": CTUnderlineStyle.single.rawValue | CTUnderlineStyleModifiers.patternDot.rawValue,
+                                          "dash": CTUnderlineStyle.single.rawValue | CTUnderlineStyleModifiers.patternDash.rawValue, "wave": CTUnderlineStyle.single.rawValue | CTUnderlineStyleModifiers.patternDashDotDot.rawValue]
+                a[.init(kCTUnderlineStyleAttributeName as String)] = k[s.underlineKind] ?? CTUnderlineStyle.single.rawValue
+                if let c = s.underlineColor { a[.init(kCTUnderlineColorAttributeName as String)] = Theme.rgb(c).cgColor }
+            }
+            if s.tracked == 1, Self.showsTracked { a[.init(kCTForegroundColorAttributeName as String)] = Theme.rgb(0xC0392B).cgColor }
+            if s.spacing != 0 { a[.init(kCTKernAttributeName as String)] = CGFloat(s.spacing) }
+            if s.outline { a[.init(kCTStrokeWidthAttributeName as String)] = 3.0 }
+            if s.boxed { a[Self.boxKey] = true }
             if s.strike { a[Self.strikeKey] = true }
             if let h = s.highlight { a[Self.highlightKey] = Theme.rgb(h).cgColor }
             if s.vert != 0 { a[.init(kCTBaselineOffsetAttributeName as String)] = CGFloat(s.size) * (s.vert > 0 ? 0.33 : -0.14) }
@@ -59,7 +73,10 @@ final class ParaLayout {
         let text = NSMutableAttributedString()
         for piece in p.pieces {
             switch piece.content {
-            case .text(let t): text.append(NSAttributedString(string: t, attributes: attrs(piece.style)))
+            case .text(var t):
+                if piece.style.caps > 0 { let u = t.uppercased(); if u.utf16.count == t.utf16.count { t = u } }
+                if Self.showsMarks { t = t.replacingOccurrences(of: " ", with: "·") }
+                text.append(NSAttributedString(string: t, attributes: attrs(piece.style)))
             case .object(let o):
                 var a = attrs(piece.style)
                 switch o.kind {
@@ -67,7 +84,13 @@ final class ParaLayout {
                 case .tab: text.append(NSAttributedString(string: "\t", attributes: a)); continue
                 case .lineBreak: text.append(NSAttributedString(string: "\u{2028}", attributes: a)); continue
                 case .pageBreak: if let d = Self.delegate(0, CGFloat(piece.style.size)) { a[.init(kCTRunDelegateAttributeName as String)] = d }
-                case .image(_, let w, let h):
+                case .deleted(let t):
+                    let f = FontBook.font(piece.style), line = CTLineCreateWithAttributedString(NSAttributedString(string: t, attributes: [.init(kCTFontAttributeName as String): f]))
+                    if let d = Self.delegate(Self.showsTracked ? min(avail, CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))) : 0, CTFontGetAscent(f)) { a[.init(kCTRunDelegateAttributeName as String)] = d }
+                case .image(_, let w, let h) where o.turn.truncatingRemainder(dividingBy: 180) != 0 && o.turn.truncatingRemainder(dividingBy: 90) == 0:
+                    let k = min(1, avail / CGFloat(max(h, 1)))
+                    if let d = Self.delegate(CGFloat(h) * k, CGFloat(w) * k) { a[.init(kCTRunDelegateAttributeName as String)] = d }
+                case .image(_, let w, let h), .chart(_, let w, let h), .shape(_, let w, let h):
                     let k = min(1, avail / CGFloat(max(w, 1)))
                     if let d = Self.delegate(CGFloat(w) * k, CGFloat(h) * k) { a[.init(kCTRunDelegateAttributeName as String)] = d }
                 case .label(let s, let w, let h):
@@ -81,11 +104,15 @@ final class ParaLayout {
                 text.append(NSAttributedString(string: "\u{FFFC}", attributes: a))
             }
         }
-        // 탭 간격 40pt
+        // 탭: 정해 둔 자리가 있으면 그 자리, 그 뒤로는 40pt 마다.
         var interval: CGFloat = 40
+        let stops = st.tabs.filter { $0.at > st.left }.map { t in CTTextTabCreate(t.align == .center ? .center : t.align == .right ? .right : .left, Double(CGFloat(t.at) - left), nil) } as CFArray
         let tabs = withUnsafeMutableBytes(of: &interval) { raw -> CTParagraphStyle in
-            var s = [CTParagraphStyleSetting(spec: .defaultTabInterval, valueSize: MemoryLayout<CGFloat>.size, value: raw.baseAddress!)]
-            return CTParagraphStyleCreate(&s, 1)
+            withUnsafePointer(to: stops) { sp in
+                var s = [CTParagraphStyleSetting(spec: .defaultTabInterval, valueSize: MemoryLayout<CGFloat>.size, value: raw.baseAddress!)]
+                if !st.tabs.isEmpty { s.append(CTParagraphStyleSetting(spec: .tabStops, valueSize: MemoryLayout<CFArray>.size, value: sp)) }
+                return CTParagraphStyleCreate(&s, s.count)
+            }
         }
         text.addAttribute(.init(kCTParagraphStyleAttributeName as String), value: tabs, range: NSRange(location: 0, length: text.length))
 
@@ -126,7 +153,7 @@ final class ParaLayout {
                 var lw = CGFloat(CTLineGetTypographicBounds(line, &a, &d, &g))
                 let trail = CGFloat(CTLineGetTrailingWhitespaceWidth(line))
                 let last = i + count >= n || s.character(at: i + count - 1) == 0x2028
-                if st.align == .justify, !last, lw - trail > w * 0.6, let j = CTLineCreateJustifiedLine(line, 1, Double(w)) { line = j; lw = w }
+                if st.align == .justify && !last && lw - trail > w * 0.6 || st.align == .distribute && lw - trail > w * 0.2, let j = CTLineCreateJustifiedLine(line, 1, Double(w)) { line = j; lw = w }
                 let vis = lw - trail
                 let x = st.align == .center ? indent + (w - vis) / 2 : st.align == .right ? indent + w - vis : indent
                 let (h, b) = lineBox(max(a, count == 1 && s.character(at: i) == 0x2028 ? baseA : 0), d + g)
@@ -238,6 +265,7 @@ final class FlowLayout {
                     if line.breakAfter { turn() }
                 }
                 let f = ParaFrame(path: [i], para: p, layout: l, x: g.insets.left, tops: tops)
+                if let b = p.style.borders { decos.append(Deco(rect: CGRect(x: g.insets.left + CGFloat(p.style.left) - 3, y: f.top - 1, width: w - CGFloat(p.style.left + p.style.right) + 6, height: f.bottom - f.top + 2), fill: nil, borders: b)) }
                 if let c = p.style.fill { decos.append(Deco(rect: CGRect(x: g.insets.left, y: f.top, width: w, height: f.bottom - f.top), fill: c, borders: nil)) }
                 frames.append(f)
                 y += CGFloat(p.style.after)

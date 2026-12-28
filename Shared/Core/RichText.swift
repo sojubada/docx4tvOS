@@ -11,6 +11,15 @@ struct CharStyle: Equatable {
     var font: String?
     var vert = 0                  // 1 위첨자, -1 아래첨자
     var hidden = false
+    var underlineKind = "single"  // single·double·thick·dotted·dash·wave
+    var underlineColor: UInt32?
+    var spacing = 0.0             // 자간(pt)
+    var scale = 1.0               // 장평
+    var caps = 0                  // 1 모두 대문자, 2 작은 대문자
+    var outline = false, shadow = false, boxed = false
+    var link = false
+    /// 변경 추적: 1 넣은 글.
+    var tracked = 0
 }
 
 struct StylePatch {
@@ -18,8 +27,19 @@ struct StylePatch {
     var size: Double?
     var color: UInt32??
     var highlight: UInt32??
+    var font: String?
+    var underlineKind: String?, underlineColor: UInt32??
+    var vert: Int?, caps: Int?
+    var spacing: Double?, scale: Double?
+    var shade: UInt32??           // 글자 음영(형광펜과 다른 칸에 적힌다)
+    var outline: Bool?, shadow: Bool?, boxed: Bool?, hidden: Bool?
+    /// 글자 스타일 이름. 안쪽 nil = 없앤다.
+    var charStyle: String??
+    /// 직접 준 서식을 모두 지운다(다른 것보다 먼저).
+    var clear = false
     var isEmpty: Bool {
-        bold == nil && italic == nil && underline == nil && strike == nil && size == nil && color == nil && highlight == nil
+        !clear && bold == nil && italic == nil && underline == nil && strike == nil && size == nil && color == nil && highlight == nil && font == nil && underlineKind == nil && underlineColor == nil
+            && vert == nil && caps == nil && spacing == nil && scale == nil && shade == nil && outline == nil && shadow == nil && boxed == nil && hidden == nil && charStyle == nil
     }
     func merged(_ o: StylePatch) -> StylePatch {
         var r = self
@@ -30,11 +50,25 @@ struct StylePatch {
         if let v = o.size { r.size = v }
         if let v = o.color { r.color = .some(v) }
         if let v = o.highlight { r.highlight = .some(v) }
+        if let v = o.font { r.font = v }
+        if let v = o.underlineKind { r.underlineKind = v }
+        if let v = o.underlineColor { r.underlineColor = .some(v) }
+        if let v = o.vert { r.vert = v }
+        if let v = o.caps { r.caps = v }
+        if let v = o.spacing { r.spacing = v }
+        if let v = o.scale { r.scale = v }
+        if let v = o.shade { r.shade = .some(v) }
+        if let v = o.outline { r.outline = v }
+        if let v = o.shadow { r.shadow = v }
+        if let v = o.boxed { r.boxed = v }
+        if let v = o.hidden { r.hidden = v }
+        if let v = o.charStyle { r.charStyle = .some(v) }
+        if o.clear { r.clear = true }
         return r
     }
 }
 
-enum Align: String { case left, center, right, justify }
+enum Align: String { case left, center, right, justify, distribute }
 
 enum LineRule: Equatable { case multiple(Double), exact(Double), atLeast(Double) }
 
@@ -50,17 +84,35 @@ struct ParaStyle: Equatable {
     var pageBreakBefore = false
     var fill: UInt32?
     var styleID: String?
+    var borders: CellBorders?
+    var tabs: [TabStop] = []
+    var keepNext = false, keepLines = false
+    var columns = 1               // 발표 문서의 글상자 단
     /// 이 문단의 글자 기본값(빈 문단·새 글).
     var base = CharStyle()
 }
 
-enum ListKind { case none, bullet, number }
+struct TabStop: Equatable { var at: Double; var align = Align.left; var leader = "" }
+
+/// custom: 글머리 기호나 번호 모양을 정해서. bullet 이면 text 가 기호, 아니면 format("decimal")·text("%1.").
+enum ListKind: Equatable { case none, bullet, number, custom(bullet: Bool, format: String, text: String), outline }
 
 struct ParaPatch {
     var align: Align?
     var list: ListKind?
     var indentBy: Int?            // 단계 ±1
     var styleID: String??
+    var line: LineRule?
+    var before: Double?, after: Double?
+    var left: Double?, right: Double?, first: Double?
+    var fill: UInt32??
+    /// 테두리: 어느 변에(빈 목록 = 모두 지움).
+    var border: (sides: Set<String>, style: String, color: UInt32)?
+    var tabs: [TabStop]?
+    var keepNext: Bool?, keepLines: Bool?, pageBreakBefore: Bool?
+    /// 번호를 여기서 이 수부터 다시 센다.
+    var restart: Int?
+    var clear = false
 }
 
 final class Obj {
@@ -69,7 +121,13 @@ final class Obj {
         case tab, lineBreak, pageBreak
         case image(part: String, w: Double, h: Double)
         case label(String, w: Double, h: Double)          // 그리지 못하는 개체의 자리
+        case chart(part: String, w: Double, h: Double)
+        case shape(Shape, w: Double, h: Double)
+        case deleted(String)                              // 변경 추적: 지운 글
     }
+    struct Shape: Equatable { var preset = "rect"; var fill: UInt32?; var line: UInt32?; var lineWidth = 1.0; var text = ""; var textColor: UInt32 = 0; var size = 10.0 }
+    /// 그림을 보일 때의 돌림(도)과 자름(왼·위·오른·아래, 0~1).
+    var turn = 0.0, crop = [0.0, 0, 0, 0]
     let kind: Kind
     /// 이 개체를 담은 원문. 글줄(run) 안의 것이면 run 의 자식, 아니면 문단의 자식이다.
     let node: XNode

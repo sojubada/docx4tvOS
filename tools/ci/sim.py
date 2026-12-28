@@ -49,7 +49,7 @@ info = plistlib.load(open(f"{app}/Info.plist", "rb")); bid, exe = info["CFBundle
 sim("install", U, app)
 data = sim("get_app_container", U, bid, "data").strip()
 files = f"{data}/Library/Caches/Files"; os.makedirs(files, exist_ok=True)
-for f in glob.glob(f"Tests/fixtures/*.{ext}"): shutil.copy(f, files)
+for f in glob.glob(f"Tests/fixtures/*.{ext}") + glob.glob("Tests/fixtures/*.csv") * (ext == "xlsx") + glob.glob("Tests/fixtures/*.png"): shutil.copy(f, files)
 ap = f"{data}/Library/Caches/autopilot"
 
 for sc in sorted(glob.glob("Tests/sim/*.txt")):
@@ -75,6 +75,21 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
     for l in [x for x in res if x[:5] in ("PASS ", "FAIL ")]: add(l.startswith("PASS"), f"[{name}]", l[5:])
     if not done:
         sim("io", U, "screenshot", "--type=jpeg", f"{OUT}/{name}-STUCK.jpg", check=False); add(False, f"[{name}] 완주", "중간에 멈추거나 꺼짐")
+# 기능 목록의 시험: 앱의 ‘기능 시험 연결’에 MCP 서버의 코드로 붙어 하나씩 돌린다(기기에서 하는 것과 같은 길).
+if (len(sys.argv) <= 4 or re.search(sys.argv[4], "features")) and os.path.exists(f"mcp/features/{ext}.txt"):
+    sim("terminate", U, bid, check=False); time.sleep(3)
+    sim("launch", U, bid, "-keyboard.setupOffered", "YES", "-testport", "123456"); time.sleep(6)
+    os.makedirs(f"{OUT}/mcp", exist_ok=True); book = f"{OUT}/mcp/features.xlsx"
+    env = {**os.environ, "TVTEST_BOOK": book, "TVTEST_FIXTURES": os.path.abspath("Tests/fixtures")}
+    shutil.copy(f"App/Resources/blank.{ext}", "Tests/fixtures")
+    subprocess.run([sys.executable, "mcp/build_list.py", book], check=True)
+    more = [x for o in re.findall(r"features:([^|]+)", sys.argv[4] if len(sys.argv) > 4 else "") for k in o.split(",") for x in ("--only", k)]
+    p = subprocess.Popen([sys.executable, "mcp/tvtest_mcp.py", "run", ext, "--host", "127.0.0.1", "--pin", "123456", "--target", "시뮬레이터", *more], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    n = 0
+    for l in p.stdout:
+        if l[:5] in ("PASS ", "FAIL "): add(l.startswith("PASS"), "[기능]", l[5:].strip()); n += 1
+        else: print(l.rstrip(), flush=True)
+    add(p.wait() in (0, 1) and n > 0, "[기능] 완주", f"{n}개")
 pid = next((l.split()[0] for l in sim("spawn", U, "launchctl", "list", check=False).splitlines() if bid in l and l.split()[0].isdigit()), None)
 if pid:
     m = re.search(r"phys_footprint:\s*([\d.]+)\s*(\w+)", sh("footprint", "-p", pid, check=False) or "")

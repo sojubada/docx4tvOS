@@ -21,11 +21,16 @@ enum AppMain {
             c.fillPath()
             c.setFillColor(Theme.rgb(0x6FA8FF).cgColor); c.fill(CGRect(x: 352, y: 372, width: 5, height: 36))
         },
-        shortcuts: [("글자", "커서 자리에 바로 입력"), ("Shift + 방향키", "글 고르기"), ("Alt/Ctrl + ◀ ▶", "낱말 단위로 옮기기"), ("Home · End", "줄 처음 · 끝"), ("PageUp · PageDown", "한 화면씩"),
+        shortcuts: [("F8", "모든 기능"), ("⌘/Ctrl + K", "링크"), ("글자", "커서 자리에 바로 입력"), ("Shift + 방향키", "글 고르기"), ("Alt/Ctrl + ◀ ▶", "낱말 단위로 옮기기"), ("Home · End", "줄 처음 · 끝"), ("PageUp · PageDown", "한 화면씩"),
                     ("Tab · Shift+Tab", "표: 다음·이전 칸, 목록: 단계"), ("⌘/Ctrl + Enter", "쪽 나누기"), ("Shift + Enter", "문단 안 줄바꿈"), ("⌘/Ctrl + L · E · R · J", "왼쪽·가운데·오른쪽·양쪽 정렬"),
                     ("⌘/Ctrl + [ · ]", "글자 작게 · 크게"), ("F3 · Shift+F3", "다음 · 이전 찾기"), ("마우스 두 번·세 번", "낱말 · 문단 고르기")],
-        open: { data, ref in
-            let f = try WordDocument(data: data)
+        open: { raw, ref in
+            let e = (ref.name as NSString).pathExtension.lowercased(), f = try WordDocument(data: ["txt", "md"].contains(e) ? WordExport.document(fromText: raw, blank: blankData()) : raw)
             return { DocumentViewController(file: f, ref: ref) }
-        })
+        },
+        opens: ["txt", "md"], keeps: ["docm"], templates: WordTemplates.list.map { t in (t.0, { try t.1(blankData()) }) })
+    static func blankData() throws -> Data {
+        guard let u = Bundle.main.url(forResource: "blank", withExtension: "docx") else { throw ZipError("새 문서 본이 없습니다") }
+        return try Data(contentsOf: u)
+    }
 }

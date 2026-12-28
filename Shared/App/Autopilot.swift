@@ -19,6 +19,48 @@ enum Autopilot {
         DiagLog.info(.lifecycle, "autopilot", detail: "steps=\(steps.count)")
         after(2) { next(0) }
     }
+    // MARK: 시험 연결(TestPort)에서 부르는 것
+
+    private static var done: (([String]) -> Void)?
+    static var running: Bool { done != nil }
+    static var editor: EditorViewController? {
+        ((FocusDriver.shared.keyWindow?.rootViewController as? UINavigationController)?.viewControllers.last { $0 is EditorViewController }) as? EditorViewController
+    }
+    /// 명령들을 차례로 하고 결과를 준다. 하나라도 틀리면 거기서 멈춘다.
+    static func run(_ s: [String], _ f: @escaping ([String]) -> Void) { steps = s; results = []; done = f; next(0) }
+    private static func finish() { let f = done; done = nil; f?(results) }
+    /// 떠 있는 것을 모두 닫고 새 문서를 연다. 앞 문서는 저장하지 않는다.
+    static func open(_ d: Data, name: String, _ f: @escaping (Bool, String) -> Void) {
+        guard !running, let nav = FocusDriver.shared.keyWindow?.rootViewController as? UINavigationController else { return f(false, "시험이 돌고 있습니다") }
+        nav.dismiss(animated: false); nav.popToRootViewController(animated: false)
+        let end = Date().addingTimeInterval(40)
+        func look() {
+            if let e = editor, e.viewIfLoaded?.window != nil, !e.testBusy, nav.transitionCoordinator == nil { return after(0.4) { f(true, name) } }
+            if let a = FocusDriver.shared.topController as? UIAlertController { return f(false, a.message ?? a.title ?? "") }
+            Date() > end ? f(false, "40초 안에 열리지 않음") : after(0.2) { look() }
+        }
+        after(0.3) { DocumentOpener.show(d, DocumentRef(location: nil, name: name), from: nav.topViewController ?? nav); after(0.3) { look() } }
+    }
+    static func picture() -> Data? {
+        guard let w = FocusDriver.shared.keyWindow else { return nil }
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        return UIGraphicsImageRenderer(size: w.bounds.size, format: f).image { _ in w.drawHierarchy(in: w.bounds, afterScreenUpdates: false) }.jpegData(compressionQuality: 0.75)
+    }
+    /// 문서가 바뀐 뒤의 계산·그리기가 끝날 때까지.
+    private static func settle(_ d: Double, _ i: Int) {
+        let end = Date().addingTimeInterval(30)
+        func look() { editor?.testBusy == true && Date() < end ? after(0.15) { look() } : after(0.1) { next(i + 1) } }
+        after(d) { look() }
+    }
+    /// 저장될 파일의 부분들에서 글을 찾는다.
+    private static func parts(_ name: String) -> String? {
+        guard let e = editor else { return nil }
+        e.commitEditing()
+        guard let d = try? e.saveJob()().data, let z = try? ZipArchive(data: d) else { return nil }
+        let l = z.names.filter { $0.contains(name) }
+        return l.isEmpty ? nil : l.compactMap { try? z.read($0) }.map { String(decoding: $0, as: UTF8.self) }.joined(separator: "\n")
+    }
+
     private static func after(_ s: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f) }
     private static func note(_ ok: Bool, _ s: String) {
         results.append((ok ? "PASS " : "FAIL ") + s)
@@ -26,10 +68,11 @@ enum Autopilot {
         try? results.joined(separator: "\n").write(to: dir.appendingPathComponent("result.txt"), atomically: true, encoding: .utf8)
     }
     private static func next(_ i: Int) {
+        if done != nil, i >= steps.count || results.last?.hasPrefix("FAIL") == true { return finish() }
         guard i < steps.count else { note(true, "끝까지 옴 \(i)단계"); try? Data().write(to: dir.appendingPathComponent("done")); return }
         let s = steps[i], cut = s.firstIndex(of: " ")
         let cmd = cut.map { String(s[..<$0]) } ?? s, arg = cut.map { String(s[s.index(after: $0)...]) } ?? ""
-        let go = { (d: Double) in after(d) { next(i + 1) } }
+        let go = { (d: Double) in settle(d, i) }
         let nums = arg.split(separator: " ").compactMap { Double($0) }.map { CGFloat($0) }
         switch cmd {
         case "wait": go(Double(arg) ?? 1)
@@ -67,10 +110,32 @@ enum Autopilot {
                 else if left > 0 { after(0.3) { fill(left - 1) } } else { note(false, s + " — 입력 칸 없음"); go(0.2) }
             }
             fill(15)
-        case "tap": note(tap(arg), s); go(0.9)
+        case "tap":
+            // 창이 뜨는 데 걸리는 시간은 기기마다 다르다: 4초까지 기다려 본다.
+            let end = Date().addingTimeInterval(4)
+            func again() { if tap(arg) { note(true, s); go(0.7) } else if Date() < end { after(0.3) { again() } } else { note(false, s + " — 없음. 화면: " + String(texts().joined(separator: " | ").prefix(400))); go(0.1) } }
+            again()
+        // do 묶음/명령 — ‘모든 기능’의 명령을 바로. 없거나 꺼져 있으면 실패.
+        case "do":
+            let p = arg.split(separator: "/", maxSplits: 1).map(String.init), g = editor?.commandGroups ?? []
+            let c = p.count == 2 ? g.first { $0.title == p[0] }?.items.first { $0.title == p[1] } ?? g.first { $0.title == p[0] }?.items.first { $0.title.hasPrefix(p[1]) } : nil
+            note(c?.enabled == true, s + (c == nil ? " — 없는 명령" : c!.enabled ? "" : " — 지금 쓸 수 없음")); if c?.enabled == true { c!.run() }; go(0.6)
+        // at 자리 — 칸 주소, 문단 번호, 쪽/개체처럼 앱마다 뜻이 다르다.
+        case "at": editor?.commitEditing(); note(editor?.testGo(arg) == true, s); go(0.2)
+        // is 자리 = 값
+        case "is":
+            let k = arg.range(of: " ="), a = k.map { String(arg[..<$0.lowerBound]) } ?? arg, want = k.map { arg[$0.upperBound...].trimmingCharacters(in: .whitespaces) } ?? ""
+            let v = editor?.testValue(a)
+            note(v?.trimmingCharacters(in: .whitespaces) == want, s + " — 실제 " + (v ?? "없음")); go(0.05)
+        // xml 부분이름 글 — 저장될 파일의 그 부분에 이 글이 들어 있다 / 없다
+        case "xml", "noxml":
+            let k = arg.firstIndex(of: " ") ?? arg.endIndex, n = String(arg[..<k]), t = arg[k...].dropFirst(), x = parts(n)
+            note(cmd == "noxml" ? x?.contains(t) != true : x?.contains(t) == true, s + (x == nil ? " — 그런 부분 없음" : "")); go(0.05)
+        case "clear": while let p = FocusDriver.shared.keyWindow?.rootViewController?.presentedViewController, !p.isBeingDismissed { p.dismiss(animated: false); break }; go(0.4)
         case "expect", "until":
             waitFor(arg, cmd == "until" ? 25 : 5) { ok in note(ok, s + (ok ? "" : " — 화면: " + String(texts().joined(separator: " | ").prefix(500)))); go(0.1) }
         case "absent": let t = texts(); note(!t.contains { $0.contains(arg) }, s); go(0.1)
+        case "shot" where done != nil: go(0.1)
         case "shot":
             let req = dir.appendingPathComponent(arg + ".req")
             try? Data().write(to: req)
@@ -87,7 +152,7 @@ enum Autopilot {
 
     private static let names: [String: Int] = ["up": HIDKey.up, "down": HIDKey.down, "left": HIDKey.left, "right": HIDKey.right, "enter": HIDKey.returnKey, "esc": HIDKey.escape,
         "back": HIDKey.backspace, "del": HIDKey.deleteForward, "tab": HIDKey.tab, "home": HIDKey.home, "end": HIDKey.end, "pgup": HIDKey.pageUp, "pgdn": HIDKey.pageDown,
-        "f1": HIDKey.f1, "f2": HIDKey.f2, "f3": HIDKey.f3, "f4": HIDKey.f4, "f5": HIDKey.f5, "f10": HIDKey.f10, "han": HIDKey.lang1, "space": HIDKey.space]
+        "f1": HIDKey.f1, "f2": HIDKey.f2, "f3": HIDKey.f3, "f4": HIDKey.f4, "f5": HIDKey.f5, "f8": HIDKey.f8, "f9": HIDKey.f9, "f10": HIDKey.f10, "han": HIDKey.lang1, "space": HIDKey.space]
     private static func press(_ spec: String) {
         var m: UIKeyModifierFlags = [], parts = spec.components(separatedBy: "+")
         let last = parts.removeLast()
@@ -150,7 +215,7 @@ enum Autopilot {
         note(RemotePointer.shared.active && hypot(to.x - p.x, to.y - p.y) < 12, "\(s) → \(Int(p.x)),\(Int(p.y))")
         go(0.5)
     }
-    private static func texts() -> [String] {
+    static func texts() -> [String] {
         var out: [String] = []
         func walk(_ v: UIView) {
             if v.isHidden || v.alpha < 0.01 { return }

@@ -89,6 +89,13 @@ final class HomeViewController: UIViewController {
         go(FileBrowserViewController(server: s, path: last.flatMap { $0.hasPrefix(s.rootPath) ? $0 : nil } ?? s.rootPath))
     }
     private func newDocument() {
+        let t = AppProfile.current.templates
+        guard !t.isEmpty else { return blankDocument() }
+        choose("새 문서", nil, [("빈 문서", { self.blankDocument() })] + t.map { n, make in (n, {
+            do { DocumentOpener.show(try make(), DocumentRef(location: nil, name: "\(n).\(AppProfile.current.ext)"), from: self) } catch { self.message("새 문서를 만들지 못했습니다", error.localizedDescription) }
+        }) })
+    }
+    private func blankDocument() {
         guard let u = Bundle.main.url(forResource: AppProfile.current.blank, withExtension: AppProfile.current.ext), let d = try? Data(contentsOf: u) else { return message("새 문서 본이 없습니다") }
         DocumentOpener.show(d, DocumentRef(location: nil, name: "새 \(AppProfile.current.title).\(AppProfile.current.ext)"), from: self)
     }

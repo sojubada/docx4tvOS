@@ -29,11 +29,11 @@ enum FontBook {
     static func font(_ s: CharStyle, scale: CGFloat = 1) -> CTFont {
         let size = CGFloat(s.size) * scale * (s.vert == 0 ? 1 : 0.65)
         let serif = isSerif(s.font)
-        let key = "\(serif)|\(s.bold)|\(s.italic)|\(size)"
+        let key = "\(serif)|\(s.bold)|\(s.italic)|\(size)|\(s.scale)"
         lock.lock(); defer { lock.unlock() }
         if let f = cache[key] { return f }
         let name = serif ? (s.bold ? "NanumMyeongjoBold" : "NanumMyeongjo") : (s.bold ? "Pretendard-Bold" : "Pretendard-Regular")
-        var m = CGAffineTransform(a: 1, b: 0, c: s.italic ? 0.2 : 0, d: 1, tx: 0, ty: 0)
+        var m = CGAffineTransform(a: CGFloat(s.scale), b: 0, c: s.italic ? 0.2 : 0, d: 1, tx: 0, ty: 0)
         var f = CTFontCreateWithName(name as CFString, size, &m)
         if CTFontCopyPostScriptName(f) as String != name {
             // 번들 글꼴이 없으면(시험 등) 시스템 글꼴.

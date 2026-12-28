@@ -89,6 +89,9 @@ final class DiagScreenViewController: UIViewController {
             ("로그 비우기",   { self.confirmClear() }),
         ]))
 
+        stack.addArrangedSubview(sectionTitle("기능 시험 연결 (MCP)"))
+        stack.addArrangedSubview(buttonRow([("기능 시험 연결 켜기·끄기", { self.askTestPort() })]))
+
         // 기능 스위치
         stack.addArrangedSubview(sectionTitle("기능 스위치"))
         for s in DiagConfig.Switch.allCases {
@@ -113,6 +116,15 @@ final class DiagScreenViewController: UIViewController {
         return l
     }
 
+    private func askTestPort() {
+        let p = TestPort.shared
+        if !p.isOn {
+            return choose("기능 시험 연결을 켤까요?", "같은 공유기에 있는 컴퓨터의 MCP 가 번호를 알면 이 앱을 누르고 칠 수 있습니다. 앱을 닫거나 두 시간 쉬면 꺼집니다. 시험하는 동안 열린 문서는 저장하지 않고 닫습니다.", [("켜기", {
+                p.start(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.askTestPort() }
+            })])
+        }
+        choose("기능 시험 연결 — \(p.state)", "주소  \(TestPort.addresses.joined(separator: "  또는  ")):\(TestPort.number)\n번호  \(p.pin)", [("끄기", { p.stop(why: "user") })], cancel: "그대로 두기")
+    }
     private func buttonRow(_ items: [(String, () -> Void)]) -> UIStackView {
         let row = UIStackView()
         row.axis = .horizontal

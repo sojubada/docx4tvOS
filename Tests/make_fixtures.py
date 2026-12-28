@@ -82,3 +82,21 @@ for k in range(80):
     s = p.slides.add_slide(p.slide_layouts[1]); s.shapes.title.text = f"{k + 1}번 슬라이드"; s.placeholders[1].text = "큰 발표 문서 시험"
     s.shapes.add_picture(io.BytesIO(b.getvalue()), I(8), I(4), I(4))
 p.save(f"{out}/2-big.pptx")
+
+# 새 기능 시험용
+Image.new("RGB", (400, 240), (240, 180, 60)).save(f"{out}/6-pic.png")
+d = Document()
+for t in ("시험 문서", "가나다 첫째 문단입니다 Hello World", "둘째 문단 banana", "셋째 문단 apple", "끝 문단"): d.add_paragraph(t)
+d.save(f"{out}/4-ops.docx")
+d = Document(); d.add_paragraph("표 시험"); t = d.add_table(rows=4, cols=3); t.style = "Table Grid"
+for i, r in enumerate([("이름", "수량", "금액"), ("가위", "12", "3000"), ("풀", "50", "1200"), ("합계", "", "")]):
+    for j, x in enumerate(r): t.cell(i, j).text = x
+d.add_paragraph("표 뒤"); d.save(f"{out}/5-table.docx")
+d = Document(); p = d.add_paragraph("처음 글 "); W = "w:"
+def el(n, **a):
+    e = OxmlElement(n)
+    for k, v in a.items(): e.set(qn("w:" + k), v)
+    return e
+i = el("w:ins", id="901", author="검토자", date="2026-12-28T00:00:00Z"); r = el("w:r"); x = el("w:t"); x.text = "넣은 글"; r.append(x); i.append(r); p._p.append(i)
+i = el("w:del", id="902", author="검토자", date="2026-12-28T00:00:00Z"); r = el("w:r"); x = el("w:delText"); x.text = "지운 글"; r.append(x); i.append(r); p._p.append(i)
+d.settings.element.insert(0, el("w:trackRevisions")); d.save(f"{out}/6-track.docx")

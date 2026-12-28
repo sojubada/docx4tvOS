@@ -24,6 +24,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         w.makeKeyAndVisible()
         window = w
         Autopilot.startIfAsked()
+        TestPort.startIfAsked()
         return true
     }
     func applicationDidEnterBackground(_ a: UIApplication) { DiagLog.info(.lifecycle, "app background", detail: "footprintMB=\(DiagScreenViewController.footprintMB())") }
