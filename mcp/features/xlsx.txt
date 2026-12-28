@@ -79,8 +79,8 @@ CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보
 행·열 숨기기 | O | F8 맞춤·칸 | 4-ops.xlsx | at A3; do 맞춤·칸/행 숨기기; xml sheet1.xml hidden="1"; do 맞춤·칸/숨긴 행 보이기; noxml sheet1.xml hidden="1"
 테마 | N | | |
 [시트]
-시트 이동 | O | ⌘/Ctrl+PageUp·Down · 이름표 | 4-ops.xlsx | key ctrl+pgdn; is A1 = 37
-추가 | O | F8 시트 → 새 시트 | 4-ops.xlsx | do 시트/새 시트; xml workbook.xml Sheet1
+시트 이동 | O | ⌘/Ctrl+PageUp·Down · 이름표 | 4-ops.xlsx | key ctrl+pgdn; is A1 = 309700
+추가 | O | F8 시트 → 새 시트 | 4-ops.xlsx | do 시트/새 시트; xml workbook.xml 시트1
 지우기 | O | F8 시트 | 4-ops.xlsx | at 참조!A1; do 시트/시트 지우기; tap 지우기; noxml workbook.xml 참조
 이름 바꾸기 | O | F8 시트 | 4-ops.xlsx | do 시트/이름 바꾸기; field 0 매출; tap 확인; xml workbook.xml 매출; xml sheet2.xml 매출!E8
 옮기기·복사 | O | F8 시트 | 4-ops.xlsx | do 시트/오른쪽으로 옮기기; at 참조!A1; do 시트/시트 복사; xml workbook.xml 참조 (2)
@@ -94,7 +94,7 @@ CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보
 칸을 눌러 참조 넣기 | O | 수식을 쓰다가 방향키·마우스 | 4-ops.xlsx | at C9; type =; key up; type *2; key enter; is C9 = 700
 자동 다시 계산 | O | 저절로 | 4-ops.xlsx | at C2; type 100; key enter; is C8 = 438
 자동 합계 | O | Alt+= | 4-ops.xlsx | at D8; do 수식/합계; key enter; is D8 = 12045.5
-함수(일부만 계산) | P | 약 220개. 모르는 함수는 파일의 값을 지킴 | 4-ops.xlsx | at H2; type =xlookup("종이",a2:a7,d2:d7); key enter; is H2 = 45.5
+함수(일부만 계산) | P | 약 220개. 모르는 함수는 파일의 값을 지킴 | 4-ops.xlsx | at H2; type =xlookup(a4,a2:a7,d2:d7); key enter; is H2 = 45.5
 함수 마법사 | P | F8 수식 → 함수 고르기(인수 설명 창은 없음) | 4-ops.xlsx | at H2; do 수식/함수 고르기; tap 자주 쓰는 것; tap MAX; type c2:c7; key enter; is H2 = 200
 이름 정의 | O | F8 수식 → 이름 붙이기 | 4-ops.xlsx | at C2:C7; do 수식/이름 붙이기; field 0 수량들; tap 확인; xml workbook.xml 수량들
 F4 절대 참조 바꾸기 | O | 수식을 쓰다가 F4 | 4-ops.xlsx | at H2; type =c2; key f4; key enter; xml sheet1.xml $C$2

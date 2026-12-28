@@ -460,10 +460,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         let store = FileStore.shared
         var items: [(String, () -> Void)] = []
         if let l = ref.location {
-            if AppProfile.current.keeps(l.name) {
-                items.append(("사본으로 저장", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
-                items.append(("원본에 덮어쓰기", { self.write(to: l, replacing: true, then: then) }))
-            }
+            items.append(("사본으로 저장", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
+            if AppProfile.current.keeps(l.name) { items.append(("원본에 덮어쓰기", { self.write(to: l, replacing: true, then: then) })) }
             if l.isRemote { items.append(("이 기기에 저장", { self.askName(folder: .local(path: store.folder + "/x"), then: then) })) }
         }
         items.append((ref.location == nil ? "이 기기에 저장" : "다른 이름으로 저장", { self.askName(folder: self.ref.location ?? .local(path: store.folder + "/x"), then: then) }))
@@ -477,6 +475,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
             var n = (v.first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "_")
             guard !n.isEmpty else { return }
             let own = AppProfile.current.keeps(self.ref.name) ? (self.ref.name as NSString).pathExtension : AppProfile.current.ext
+            if AppProfile.current.opens.contains((n as NSString).pathExtension.lowercased()) { n = (n as NSString).deletingPathExtension }
             if (n as NSString).pathExtension.lowercased() != own.lowercased() { n += "." + own }
             self.write(to: folder.sibling(n), replacing: false, askIfExists: true, then: then)
         }

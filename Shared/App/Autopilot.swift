@@ -113,7 +113,10 @@ enum Autopilot {
         case "tap":
             // 창이 뜨는 데 걸리는 시간은 기기마다 다르다: 4초까지 기다려 본다.
             let end = Date().addingTimeInterval(4)
-            func again() { if tap(arg) { note(true, s); go(0.7) } else if Date() < end { after(0.3) { again() } } else { note(false, s + " — 없음. 화면: " + String(texts().joined(separator: " | ").prefix(400))); go(0.1) } }
+            let ac = FocusDriver.shared.topController as? UIAlertController
+            // 알림창의 일은 창이 다 닫힌 뒤에 돈다. 그때까지 기다린다.
+            func closed(_ n: Int) { if n > 0, ac?.presentingViewController != nil { after(0.2) { closed(n - 1) } } else { go(0.7) } }
+            func again() { if tap(arg) { note(true, s); closed(20) } else if Date() < end { after(0.3) { again() } } else { note(false, s + " — 없음. 화면: " + String(texts().joined(separator: " | ").prefix(400))); go(0.1) } }
             again()
         // do 묶음/명령 — ‘모든 기능’의 명령을 바로. 없거나 꺼져 있으면 실패.
         case "do":
