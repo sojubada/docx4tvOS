@@ -19,8 +19,8 @@
 쪽 나누기 넣기 | O | F8 보기·쪽 | 4-ops.xlsx | at A4; do 보기·쪽/여기서 쪽 나누기·잇기; xml sheet1.xml rowBreaks
 머리글·바닥글 | O | F8 보기·쪽 → 머리글·바닥글 | 4-ops.xlsx | do 보기·쪽/머리글·바닥글(쪽 번호); tap 아래 가운데에; xml sheet1.xml oddFooter
 서식 파일로 시작 | O | 첫 화면 → 새 문서 → 가계부 등 | |
-PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.xlsx | do 파일/PDF 로 내보내기; until 내보낼 이름; tap 취소
-CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보내기 | 5-list.csv | is B2 = 홍, 길동; do 파일/이 시트를 CSV; until 내보낼 이름; tap 취소
+PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.xlsx | do 파일/PDF 로 내보내기; maybe 이 기기; until 내보낼 이름; tap 취소
+CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보내기 | 5-list.csv | is B2 = 홍, 길동; do 파일/이 시트를 CSV; maybe 이 기기; until 내보낼 이름; tap 취소
 옛 형식(xls) 열기 | N | | |
 매크로 파일(xlsm) 열기 | O | 열고 저장해도 매크로가 남음(실행은 안 됨) | |
 암호 문서 | N | | |
@@ -37,7 +37,7 @@ CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보
 주소로 가기 | O | ⌘/Ctrl+G | 4-ops.xlsx | key ctrl+g; field 0 D7; tap 확인; expect D7
 범위·행·열·전체 고르기 | O | Shift+방향키 · 끌기 · ⌘/Ctrl+A | 4-ops.xlsx | at A1; key shift+down shift+right; expect A1:B2; key ctrl+a; expect A1:
 골라 붙이기(값·서식·행열 바꿈) | O | F8 편집 → 골라 붙이기 | 4-ops.xlsx | at E2; key ctrl+c; at H2; do 편집/골라 붙이기; tap 값만; is H2 = 36000; noxml sheet1.xml r="H2"><f>
-서식 복사(붓) | O | F8 서식 → 서식 복사 · 바르기 | 4-ops.xlsx | at A1; key ctrl+b; do 서식/서식 복사; at C3; do 서식/서식 바르기; xml sheet1.xml r="C3" s=
+서식 복사(붓) | O | F8 서식 → 서식 복사 · 바르기 | 4-ops.xlsx | at A1; key ctrl+b; do 서식/서식 복사; at C3; do 서식/서식 바르기; xml sheet1.xml r="C3" t="n" s=
 바꾸기 | O | ⌘/Ctrl+F | 4-ops.xlsx | do 편집/찾기·바꾸기; field 0 부산; field 1 울산; tap 확인; tap 이 시트에서; is B3 = 울산; is B6 = 울산
 조건으로 칸 고르기 | N | | |
 연속 자료 채우기 | O | 처음 한두 칸과 채울 칸을 고르고 F8 편집 → 이어 채우기 | blank.xlsx | at A1; type 1; key enter; type 3; key enter; at A1:A5; do 편집/이어 채우기; is A5 = 9
@@ -75,7 +75,7 @@ CSV 열기·저장 | O | 목록에서 csv 열기 · F8 파일 → CSV 로 내보
 표로 서식 | O | ⌘/Ctrl+T | 4-ops.xlsx | at A1:D7; do 삽입·개체/표로 만들기·풀기; tap 파랑; xml tables/ A1:D7
 조건부 서식 만들기 | O | F8 데이터 → 조건부 서식 | 4-ops.xlsx | at C2:C7; do 데이터/조건부 서식; tap 이 값보다 크면; field 0 40; tap 확인; tap 빨강; xml sheet1.xml greaterThan
 조건부 서식 관리 | P | 지우기만(순서·고치기는 없음) | 4-ops.xlsx | at C2:C7; do 데이터/조건부 서식; tap 막대로 보기; xml sheet1.xml dataBar; do 데이터/조건부 서식 지우기; tap 이 시트 모두; noxml sheet1.xml dataBar
-행 높이 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/행 높이; field 0 40; tap 확인; xml sheet1.xml ht="40"
+행 높이 | O | F8 맞춤·칸 | 4-ops.xlsx | at A1; do 맞춤·칸/행 높이; field 0 40; tap 확인; xml sheet1.xml ht="40.
 행·열 숨기기 | O | F8 맞춤·칸 | 4-ops.xlsx | at A3; do 맞춤·칸/행 숨기기; xml sheet1.xml hidden="1"; do 맞춤·칸/숨긴 행 보이기; noxml sheet1.xml hidden="1"
 테마 | N | | |
 [시트]

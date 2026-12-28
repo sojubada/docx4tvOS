@@ -40,6 +40,7 @@ MCP 없이 명령으로도 된다: `python3 tvtest_mcp.py run docx --host 192.16
 | `at 자리` | docx: `3`(셋째 문단) · `3:0-5` · `글:낱말` · `표:1,2` / xlsx: `B3` · `시트!A1:B2` / pptx: `2`(슬라이드) · `2/3`(셋째 개체) · `칸:1,2` |
 | `do 묶음/명령` | ‘모든 기능’(F8)의 명령 |
 | `tap 이름` · `field 번호 글` | 단추·항목 누르기 · 입력 창의 칸 채우기(0부터) |
+| `maybe 이름` | 있으면 누르고 없으면 넘어가기 |
 | `key ctrl+b` · `type abc` · `click x y` · `drag x y x y` | 키보드 · 마우스 |
 | `is 자리 = 값` · `expect 글` · `absent 글` · `xml 부분 글` · `noxml 부분 글` | 확인 |
 | `until 글` · `wait 초` · `clear` | 기다리기 · 창 닫기 |

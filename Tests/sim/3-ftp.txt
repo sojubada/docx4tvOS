@@ -28,6 +28,7 @@ until 저장했습니다
 key ctrl+w
 until 새 문서
 tap 새 문서
+tap 빈 문서
 until 쪽
 wait 2
 type hello new

@@ -118,6 +118,11 @@ enum Autopilot {
             func closed(_ n: Int) { if n > 0, ac?.presentingViewController != nil { after(0.2) { closed(n - 1) } } else { go(0.7) } }
             func again() { if tap(arg) { note(true, s); closed(20) } else if Date() < end { after(0.3) { again() } } else { note(false, s + " — 없음. 화면: " + String(texts().joined(separator: " | ").prefix(400))); go(0.1) } }
             again()
+        // maybe 이름 — 있으면 누르고 없으면 넘어간다(서버를 등록해 두면 "어디에?"를 먼저 묻는 것처럼 사람마다 다른 창).
+        case "maybe":
+            let end = Date().addingTimeInterval(1.6)
+            func again() { if tap(arg) { go(1) } else if Date() < end { after(0.3) { again() } } else { go(0.1) } }
+            again()
         // do 묶음/명령 — ‘모든 기능’의 명령을 바로. 없거나 꺼져 있으면 실패.
         case "do":
             let p = arg.split(separator: "/", maxSplits: 1).map(String.init)

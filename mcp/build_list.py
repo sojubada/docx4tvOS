@@ -81,5 +81,8 @@ def main():
     top.column_dimensions["A"].width = 16
     for i in range(2, 12): top.column_dimensions[chr(64 + i)].width = 16
     top.freeze_panes = "A5"; top.sheet_view.showGridLines = False
+    for n, t in enumerate(("시험하는 법", "1. 애플TV 앱 첫 화면 → 진단 → ‘기능 시험 연결 켜기’. 주소와 번호 여섯 자리가 나옵니다.", "2. 맥의 Claude 에 mcp/tvtest_mcp.py 를 붙입니다(방법: mcp/README.md).", "3. “docx 앱 192.168.0.20, 번호 123456 으로 연결하고 기능 시험 돌려 줘” 라고 말하면 ‘기기’ 칸이 채워집니다. 그동안 이 파일은 닫아 두십시오.", "4. 시험 명령이 빈 줄은 직접 해 보고 ‘기기’ 칸에서 통과·실패를 고릅니다."), k + 2):
+        top.cell(n, 1, t).font = Font(name=FONT, size=11 if n == k + 2 else 10, bold=n == k + 2)
+    top.page_setup.orientation = "landscape"; top.page_setup.paperSize = 9; top.page_setup.fitToHeight = 0; top.sheet_properties.pageSetUpPr.fitToPage = True
     wb.save(OUT); print(OUT, {w.title: w.max_row - 1 for w in wb.worksheets[1:]})
 main()

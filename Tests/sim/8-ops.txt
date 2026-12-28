@@ -57,6 +57,7 @@ shot 04-table
 # 그림·도형·차트
 at 5
 do 삽입/그림
+maybe 이 기기
 until 6-pic.png
 tap 6-pic
 wait 2
@@ -95,9 +96,11 @@ wait 0.6
 key ctrl+y ctrl+y ctrl+y ctrl+y ctrl+y ctrl+y
 wait 0.6
 do 파일/웹 문서
+maybe 이 기기
 tap 내보내기
 until 내보냈습니다
 do 파일/PDF 로 내보내기
+maybe 이 기기
 tap 내보내기
 until 내보냈습니다
 key ctrl+s
