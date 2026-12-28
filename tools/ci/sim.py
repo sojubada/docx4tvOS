@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """macOS 러너: 시뮬레이터에 앱을 깔고, Autopilot 시나리오(키보드·마우스 신호)를 돌리고, 화면·저장 결과를 모은다.
 WebDAV(8080)·FTP(2121) 서버를 러너에 띄워 실제 접속·열기·저장을 시험한다. 사용: sim.py 앱.app 확장자 [tvOS 판]"""
-import signal, glob, json, os, plistlib, re, shutil, subprocess, sys, threading, time
+import glob, json, os, plistlib, re, shutil, subprocess, sys, threading, time
 app, ext = sys.argv[1], sys.argv[2]; want = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "latest" else ""
 OUT = os.path.abspath("out"); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 rows = []
@@ -57,8 +57,6 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
     if len(sys.argv) > 4 and not re.search(sys.argv[4], name): continue
     steps = [l.strip() for l in open(sc, encoding="utf-8") if l.strip() and not l.startswith("#")]
     shutil.rmtree(ap, ignore_errors=True)
-    # 이름에 film 이 든 대본은 화면을 동영상으로도 남긴다(움직임은 사진으로 볼 수 없다).
-    film = subprocess.Popen(["xcrun", "simctl", "io", U, "recordVideo", "--codec", "h264", "--force", f"{OUT}/{name}.mp4"]) if "film" in name else None
     # 끄자마자 다시 켜면 tvOS 26 시뮬레이터가 앱을 뒤에 둔 채로 두는 일이 있다. 쉬었다 켜고, 첫 결과가 안 오면 한 번 더 켠다.
     for go in range(3):
         sim("terminate", U, bid, check=False); time.sleep(3)
@@ -72,7 +70,7 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
             sim("io", U, "screenshot", "--type=jpeg", f"{OUT}/{name}-{os.path.basename(r)[:-4]}.jpg", check=False); os.remove(r)
         if exe not in sim("spawn", U, "launchctl", "list", check=False) and bid not in sim("spawn", U, "launchctl", "list", check=False): break
         time.sleep(0.2)
-    if film: film.send_signal(signal.SIGINT); film.wait()
+    for x in glob.glob(f"{ap}/*.jpg"): shutil.copy(x, f"{OUT}/{name}-{os.path.basename(x)}")
     done = os.path.exists(f"{ap}/done")
     res = open(f"{ap}/result.txt", encoding="utf-8").read().splitlines() if os.path.exists(f"{ap}/result.txt") else []
     for l in [x for x in res if x[:5] in ("PASS ", "FAIL ")]: add(l.startswith("PASS"), f"[{name}]", l[5:])

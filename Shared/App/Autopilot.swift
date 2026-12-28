@@ -146,6 +146,12 @@ enum Autopilot {
         case "expect", "until":
             waitFor(arg, cmd == "until" ? 25 : 5) { ok in note(ok, s + (ok ? "" : " — 화면: " + String(texts().joined(separator: " | ").prefix(500)))); go(0.1) }
         case "absent": let t = texts(); note(!t.contains { $0.contains(arg) }, s); go(0.1)
+        // burst 이름 개수 간격 — 움직이는 도중을 앱이 스스로 잇달아 찍는다(밖에서 찍으면 화면이 멈출 때까지 기다린다).
+        case "burst" where done == nil:
+            let p = arg.split(separator: " ").map(String.init), n = p.count > 1 ? Int(p[1]) ?? 6 : 6, d = p.count > 2 ? Double(p[2]) ?? 0.2 : 0.2
+            func one(_ k: Int) { if k >= n { return go(0.1) }; try? picture()?.write(to: dir.appendingPathComponent("\(p.first ?? "burst")-\(String(format: "%02d", k)).jpg")); after(d) { one(k + 1) } }
+            one(0)
+        case "burst": go(0.1)
         case "shot" where done != nil: go(0.1)
         case "shot":
             let req = dir.appendingPathComponent(arg + ".req")
