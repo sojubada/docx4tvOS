@@ -15,7 +15,7 @@
 | 줄·문단 간격, 탭, 테두리, 번호 모양, 스타일 만들기 | App/Core/WordTables.swift |
 | 표 줄·열·합치기·스타일·계산식 | App/Core/WordTables.swift |
 | 그림·도형·차트·링크·책갈피·각주·목차·캡션 | App/Core/WordInsert.swift |
-| 용지·여백·단·머리글·바닥글·워터마크·편집 제한 | App/Core/WordSection.swift, App/UI/PageFurniture.swift |
+| 용지·여백·머리글·바닥글·워터마크·편집 제한 | App/Core/WordSection.swift, App/UI/PageFurniture.swift |
 | 변경 내용 추적 | App/Core/WordSection.swift 의 WordTracker |
 | txt·html·rtf 내보내기, txt·md 열기, 서식 파일 | App/Core/WordExport.swift |
 | 모든 기능 창·색 고르기 | `Shared/UI/CommandSheet.swift` |
