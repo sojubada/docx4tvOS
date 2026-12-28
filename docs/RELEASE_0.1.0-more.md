@@ -21,6 +21,12 @@
 | 모든 기능 창·색 고르기 | `Shared/UI/CommandSheet.swift` |
 | 기능 시험 연결 | `Shared/App/TestPort.swift`, `Shared/App/Autopilot.swift` |
 
+## 시험
+
+공개판 v0.1.0-32. 시뮬레이터(tvOS 16.4) 전체 시험 403항목 통과, 실패 0. 기능 목록의 자동 시험 119개 모두 통과([실행 52258633549](https://github.com/sojubada/docx4tvOS/actions/runs/52258633549)). 리모컨 시험(XCUITest)도 통과.
+
+**실제 애플TV, 실제 마이크로소프트 오피스에서는 아직 확인하지 못했다.** 저장한 파일은 python 라이브러리와 LibreOffice 로 열어 보았다.
+
 ## 기기에서 볼 것
 
 - [ ] 그림(아이폰 사진 등 큰 것)을 넣고 저장한 파일이 워드에서 열리는지
