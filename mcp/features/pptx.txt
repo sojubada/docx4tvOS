@@ -1,0 +1,176 @@
+# 이름 | 상태(O 됨 · P 일부 · N 없음 · X 범위 밖) | 앱에서 하는 법 | 시험 문서 | 시험 명령(; 로 나눔)
+# at 2 = 둘째 슬라이드 · at 2/3 = 그 슬라이드의 셋째 개체 · at 글:낱말 = 그 글이 든 개체 · at 칸:1,2 = 고른 표의 1줄 2칸 · is 2/1 = 그 개체의 글 · is 쪽 = 슬라이드 수
+@pptx4tvOS
+[파일·인쇄]
+새 문서 | O | 첫 화면 → 새 문서 | blank.pptx | expect 1 / 1장
+열기(기기·WebDAV·FTP) | O | 첫 화면 → 이 기기 · 서버 | |
+저장 | O | ⌘/Ctrl+S · F8 파일 | |
+다른 이름·다른 곳에 저장 | O | ⇧⌘/Ctrl+S | 4-ops.pptx | do 파일/다른 이름; wait 0.6; key esc
+자동 저장·복구 | O | 저절로(첫 화면에 자동 저장본) | |
+최근 문서 | O | 첫 화면 | |
+인쇄·미리보기 | O | ⌘/Ctrl+P | 4-ops.pptx | do 파일/인쇄; until 용지; key esc
+유인물(한 장에 여러 슬라이드) | O | 인쇄 → 배치 | |
+노트 인쇄 | O | 인쇄 → 배치 → 슬라이드와 노트 | |
+서식 파일로 시작 | O | 첫 화면 → 새 문서 → 보고 발표 등 | |
+PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.pptx | do 파일/PDF 로 내보내기; until 내보낼 이름; tap 취소
+그림·동영상 내보내기 | P | F8 파일 → 이 슬라이드를 그림으로(동영상은 없음) | 4-ops.pptx | do 파일/이 슬라이드를 그림; until 내보낼 이름; tap 취소
+옛 형식(ppt) 열기 | N | | |
+암호 문서 | N | | |
+문서 속성 | O | F8 파일 → 문서 정보 | 4-ops.pptx | do 파일/문서 정보; field 0 시험 제목; tap 확인; xml docProps/core.xml 시험 제목
+버전 기록 | X | | |
+공유·동시 편집 | X | | |
+[편집]
+되돌리기·다시 하기 | O | ⌘/Ctrl+Z · Y | 4-ops.pptx | at 2/1; key del; wait 0.5; is 개체 = 3; key ctrl+z; wait 0.5; is 개체 = 4; key ctrl+y; wait 0.5; is 개체 = 3
+복사·오려 두기·붙이기 | O | ⌘/Ctrl+C · V | 4-ops.pptx | at 2/1; do 편집/복사; at 4; do 편집/붙이기; is 4/3 = 가
+찾기 | O | ⌘/Ctrl+F · F3 | 4-ops.pptx | do 편집/찾기; field 0 끝 banana; tap 확인; wait 0.6; is 지금 = 4
+개체 복제 | O | ⌘/Ctrl+D | 4-ops.pptx | at 2/1; do 편집/복제; is 개체 = 5
+바꾸기 | O | F8 편집 → 바꾸기 | 4-ops.pptx | do 편집/바꾸기; field 0 banana; field 1 바나나; tap 확인; expect 2곳; is 4/1 = 끝 바나나
+서식 복사(붓) | O | F8 편집 → 서식 복사 · 서식 바르기 | 4-ops.pptx | at 2/2; do 편집/서식 복사; at 2/1; do 편집/서식 바르기; noxml slides/slide2.xml 3B6FD4
+여러 개체 고르기 | O | Shift+누르기 · ⌘/Ctrl+A | 4-ops.pptx | at 2; do 편집/모두 고르기; expect 함께 고른 개체 4개
+선택 창 | O | F8 편집 → 선택 창 | 4-ops.pptx | at 2; do 편집/선택 창; tap 도형  가; tap ✓; key esc
+[슬라이드]
+새 슬라이드 | O | ⌘/Ctrl+M | 4-ops.pptx | key ctrl+m; wait 0.5; is 쪽 = 5
+레이아웃 골라 넣기 | O | F8 슬라이드 | 4-ops.pptx | do 슬라이드/레이아웃 골라 넣기; tap Blank; wait 0.5; is 쪽 = 5; is 개체 = 0
+복제 | O | ⌘/Ctrl+D(고른 개체 없이) | 4-ops.pptx | at 2; do 슬라이드/슬라이드 복제; is 쪽 = 5; is 3/1 = 가
+지우기 | O | Delete · F8 슬라이드 | 4-ops.pptx | at 2; do 슬라이드/슬라이드 지우기; is 쪽 = 3; is 2/1 = 표와 차트
+순서 바꾸기 | O | F8 슬라이드 · 여러 슬라이드 보기 | 4-ops.pptx | at 2; do 슬라이드/뒤로 옮기기; is 3/1 = 가
+슬라이드 목록 | O | 늘 왼쪽에 | |
+있는 슬라이드 레이아웃 바꾸기 | O | F8 슬라이드 | 4-ops.pptx | at 1; do 슬라이드/이 슬라이드의 레이아웃; tap Two Content; wait 0.5; is 1/1 = 시험 발표; xml _rels/slide1.xml.rels slideLayout4.xml
+다시 설정 | O | F8 슬라이드 | 4-ops.pptx | at 1/1; key right right; do 슬라이드/다시 설정; noxml slides/slide1.xml <a:off
+숨기기 | O | F8 슬라이드 → 발표할 때 숨기기 | 4-ops.pptx | at 2; do 슬라이드/발표할 때 숨기기; expect 숨김; xml slides/slide2.xml show="0"
+구역 | N | | |
+다른 파일의 슬라이드 쓰기 | N | | |
+여러 슬라이드 보기 | O | F8 슬라이드 | 4-ops.pptx | at 1; do 슬라이드/여러 슬라이드; until 자리 바꾸기; key right; key alt+right; key enter; wait 0.6; is 3/1 = 가; is 지금 = 3
+슬라이드 노트 | O | F8 슬라이드 → 슬라이드 노트 | 4-ops.pptx | at 2; do 슬라이드/슬라이드 노트; field 0 둘째 노트; tap 확인; xml notesSlides/ 둘째 노트
+[글자]
+글자 크기 | O | 도구 막대 · F8 글자 | 4-ops.pptx | at 2/1; do 글자/글자 크기; field 0 40; tap 확인; xml slides/slide2.xml sz="4000"
+크게·작게 | O | ⌘/Ctrl+] · [ | 4-ops.pptx | at 2/1; key ctrl+]; wait 0.4; xml slides/slide2.xml sz="20
+굵게 | O | ⌘/Ctrl+B | 4-ops.pptx | at 2/1; key ctrl+b; wait 0.4; xml slides/slide2.xml b="1"
+기울임 | O | ⌘/Ctrl+I | 4-ops.pptx | at 2/1; key ctrl+i; wait 0.4; xml slides/slide2.xml i="1"
+밑줄 | O | ⌘/Ctrl+U | 4-ops.pptx | at 2/1; key ctrl+u; wait 0.4; xml slides/slide2.xml u="sng"
+글자 색 | O | 도구 막대 · F8 글자 | 4-ops.pptx | at 2/1; do 글자/글자 색; tap 색 C00000; xml slides/slide2.xml C00000
+글꼴 바꾸기 | O | F8 글자 → 글꼴 | 4-ops.pptx | at 2/1; do 글자/글꼴; tap 바탕; xml slides/slide2.xml typeface="바탕"
+취소선 | O | F8 글자 | 4-ops.pptx | at 2/1; do 글자/취소선; xml slides/slide2.xml strike="sngStrike"
+위·아래 첨자 | O | F8 글자 | 4-ops.pptx | at 2/1; do 글자/위 첨자; xml slides/slide2.xml baseline="
+글자 강조색 | O | F8 글자 | 4-ops.pptx | at 2/1; do 글자/강조색; tap 색 FFC000; xml slides/slide2.xml <a:highlight>
+자간 | O | F8 글자 | 4-ops.pptx | at 2/1; do 글자/자간; field 0 3; tap 확인; xml slides/slide2.xml spc="300"
+대소문자 바꾸기 | O | F8 글자 | 4-ops.pptx | at 1/2; do 글자/대소문자; tap 모두 대문자; xml slides/slide1.xml HELLO
+서식 지우기 | O | F8 글자 | 4-ops.pptx | at 2/1; key ctrl+b; wait 0.3; do 글자/서식 지우기; noxml slides/slide2.xml b="1"
+워드아트·글자 효과 | P | F8 글자 → 그림자·윤곽선(휘기는 없음) | 4-ops.pptx | at 2/1; do 글자/글자 그림자; xml slides/slide2.xml outerShdw
+[문단]
+왼쪽 정렬 | O | ⌘/Ctrl+L | 4-ops.pptx | at 2/1; do 문단/왼쪽 정렬; xml slides/slide2.xml algn="l"
+가운데 정렬 | O | ⌘/Ctrl+E | 4-ops.pptx | at 1/2; do 문단/가운데 정렬; xml slides/slide1.xml algn="ctr"
+오른쪽 정렬 | O | ⌘/Ctrl+R | 4-ops.pptx | at 2/1; do 문단/오른쪽 정렬; xml slides/slide2.xml algn="r"
+글머리표 | O | 도구 막대 · F8 문단 | 4-ops.pptx | at 2/1; do 문단/글머리 모양; tap •; xml slides/slide2.xml buChar
+목록 단계 | O | Tab · F8 문단 | 4-ops.pptx | at 1/2; do 문단/단계 내리기; xml slides/slide1.xml lvl="1"
+양쪽 정렬 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/양쪽 정렬; xml slides/slide1.xml algn="just"
+글머리 모양 고르기 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/글머리 모양; tap ✓; xml slides/slide1.xml char="✓"
+번호 매기기 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/번호 매기기; tap ①; xml slides/slide1.xml circleNumDbPlain
+줄 간격 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/줄 간격; tap 1.5줄; xml slides/slide1.xml 150000
+문단 간격 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/문단 앞뒤; field 0 12; field 1 6; tap 확인; xml slides/slide1.xml spcBef
+세로 맞춤 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/세로 맞춤; tap 가운데; xml slides/slide1.xml anchor="ctr"
+글자 방향 | O | F8 문단 | 4-ops.pptx | at 2/1; do 문단/글자 방향; tap 세로(글자는; xml slides/slide2.xml vert="eaVert"
+단 | O | F8 문단 | 4-ops.pptx | at 1/2; do 문단/단; wait 0.3; key esc; do 문단/단; tap 2단; xml slides/slide1.xml numCol="2"
+SmartArt 로 바꾸기 | N | | |
+[삽입]
+글상자 | O | F8 삽입 → 글상자 | 4-ops.pptx | at 2; do 삽입/글상자; type hello; key esc; is 2/5 = hello
+도형 | O | F8 삽입 → 도형(26종) | 4-ops.pptx | at 2; do 삽입/도형; tap 별; is 개체 = 5; xml slides/slide2.xml star5
+표 | O | F8 삽입 → 표 | 4-ops.pptx | at 2; do 삽입/표; field 0 2; field 1 4; tap 확인; is 개체 = 5; xml slides/slide2.xml <a:tbl>
+그림 | O | F8 삽입 → 그림 | |
+사진 앨범 | N | | |
+아이콘·3D | N | | |
+SmartArt | N | | |
+차트 | O | F8 삽입 → 차트 | 4-ops.pptx | at 2; do 삽입/차트; tap 세로 막대; is 개체 = 5; xml slides/slide2.xml drawingml/2006/chart
+하이퍼링크 | O | F8 삽입 → 링크 | 4-ops.pptx | at 2/1; do 삽입/링크; field 0 example.com; tap 확인; xml _rels/slide2.xml.rels https://example.com
+실행 단추 | N | | |
+머리글·바닥글·번호 | O | F8 삽입 → 바닥글·번호·날짜 | 4-ops.pptx | do 삽입/바닥글; field 0 예; field 2 우리 회사; tap 확인; tap 모든 슬라이드; xml slides/slide3.xml 우리 회사; xml slides/slide3.xml slidenum
+날짜·시간 | O | F8 삽입 | 4-ops.pptx | at 2; do 삽입/날짜 글; key esc; is 개체 = 5; xml slides/slide2.xml 월
+기호 | O | F8 삽입 → 기호 | 4-ops.pptx | at 2; do 삽입/기호; tap 단위; tap ℃; key esc; is 2/5 = ℃
+수식 | N | | |
+비디오 | N | | |
+오디오 | N | | |
+확대·축소(줌) 링크 | N | | |
+OLE 개체 | X | | |
+화면 녹화·스크린샷 | X | | |
+[개체]
+글 고치기 | O | Enter · 글자 · 두 번 누르기 | 4-ops.pptx | at 2/1; key enter; type abc; key esc; wait 0.4; is 2/1 = 가abc
+고르기 | O | Tab · 마우스 | 4-ops.pptx | at 2; key tab; wait 0.3; is 고른 = 가; key tab; wait 0.3; is 고른 = 나
+옮기기 | O | 방향키 · 마우스 | 4-ops.pptx | at 2/1; key right; wait 0.4; noxml slides/slide2.xml <a:off x="914400" y="914400"/>
+크기 바꾸기 | O | Alt+방향키 · 손잡이 | 4-ops.pptx | at 2/4; key alt+right; wait 0.4; noxml slides/slide2.xml cx="3657600"
+지우기 | O | Delete | 4-ops.pptx | at 2/2; key del; wait 0.4; is 2/2 = 다
+맨 앞·맨 뒤로 | O | F8 개체 | 4-ops.pptx | at 2/1; do 개체/맨 앞으로; is 2/4 = 가; do 개체/맨 뒤로; is 2/1 = 가
+채우기 색 | O | 도구 막대 · F8 개체 | 4-ops.pptx | at 2/1; do 개체/채우기 색; tap 색 C00000; xml slides/slide2.xml C00000
+돌리기 | O | F8 개체 → 돌리기(뒤집기 포함) | 4-ops.pptx | at 2/1; do 개체/돌리기; tap 오른쪽으로 90도; xml slides/slide2.xml rot="5400000"; do 개체/돌리기; tap 좌우 뒤집기; xml slides/slide2.xml flipH="1"
+그라데이션·그림 채우기 | P | F8 개체 → 그라데이션(그림 채우기는 배경만) | 4-ops.pptx | at 2/1; do 개체/그라데이션; tap 파랑; xml slides/slide2.xml gradFill
+윤곽선 | O | F8 개체 → 윤곽선 색 · 굵기·모양 | 4-ops.pptx | at 2/1; do 개체/윤곽선 색; tap 색 C00000; do 개체/윤곽선 굵기; tap 파선; xml slides/slide2.xml prstDash
+그림자·효과 | O | F8 개체 → 효과(네온·반사는 파일에만) | 4-ops.pptx | at 2/1; do 개체/효과; tap 그림자; xml slides/slide2.xml outerShdw
+도형 스타일 | O | F8 개체 | 4-ops.pptx | at 2/1; do 개체/도형 스타일; wait 0.5; key esc
+한 단계 앞·뒤로 | O | F8 개체 | 4-ops.pptx | at 2/1; do 개체/한 단계 앞; is 2/2 = 가; do 개체/한 단계 뒤; is 2/1 = 가
+맞춤·간격 맞추기 | O | F8 개체 | 4-ops.pptx | at 2; do 편집/모두 고르기; do 개체/왼쪽 맞춤; do 개체/세로 간격; noxml slides/slide2.xml x="4114800"
+묶기·풀기 | O | ⌘/Ctrl+G · ⇧ | 4-ops.pptx | at 2; do 편집/모두 고르기; do 개체/묶기; is 개체 = 1; xml slides/slide2.xml grpSpPr; do 개체/묶음 풀기; is 개체 = 4
+모양 바꾸기·점 편집 | P | F8 개체 → 모양 바꾸기(점 편집은 없음) | 4-ops.pptx | at 2/1; do 개체/모양 바꾸기; tap 마름모; xml slides/slide2.xml prst="diamond"
+도형 병합 | N | | |
+크기·자리 수치 입력 | O | F8 개체 → 크기와 자리(cm) | 4-ops.pptx | at 2/1; do 개체/크기와 자리; field 0 2.54; tap 확인; xml slides/slide2.xml cx="9144
+대체 텍스트 | O | F8 개체 | 4-ops.pptx | at 2/4; do 개체/대체 텍스트; field 0 노란 상자; tap 확인; xml slides/slide2.xml descr="노란 상자"
+그림 자르기 | O | F8 개체 | 4-ops.pptx | at 2/4; do 개체/그림 자르기; field 0 25; tap 확인; xml slides/slide2.xml srcRect
+그림 보정 | N | | |
+그림 바꾸기 | O | F8 개체 | |
+배경 없애기 | N | | |
+[표·차트]
+표 칸 글 고치기·칸 이동 | O | 두 번 누르기 · Tab | 4-ops.pptx | at 3/2; key enter; type abc; key tab; type def; key esc; at 3/2; is 칸:1,1 = 이름abc
+줄·열 추가 | O | F8 표·차트 | 4-ops.pptx | at 3/2; at 칸:2,1; do 표·차트/아래에 줄; is 칸:4,1 = 풀; do 표·차트/오른쪽에 열; is 칸:1,3 = 수량
+줄·열 지우기 | O | F8 표·차트 | 4-ops.pptx | at 3/2; at 칸:2,1; do 표·차트/줄 지우기; is 칸:2,1 = 풀; do 표·차트/열 지우기; is 칸:2,1 = 50
+칸 합치기·나누기 | O | F8 표·차트 | 4-ops.pptx | at 3/2; at 칸:2,1; do 표·차트/칸 합치기; field 1 2; tap 확인; xml slides/slide3.xml gridSpan="2"; do 표·차트/합친 칸; noxml slides/slide3.xml gridSpan="2"
+표 스타일 | O | F8 표·차트 | 4-ops.pptx | at 3/2; do 표·차트/머리줄; tap 줄무늬; noxml slides/slide3.xml bandRow="1"
+칸 음영·테두리 | O | F8 표·차트 | 4-ops.pptx | at 3/2; at 칸:2,2; do 표·차트/칸 음영; tap 이 칸; tap 색 FFC000; xml slides/slide3.xml FFC000; do 표·차트/칸 테두리; tap 이 칸; tap 색 C00000; xml slides/slide3.xml <a:lnL
+행 높이·열 너비 | O | F8 표·차트 | 4-ops.pptx | at 3/2; do 표·차트/줄 높이; field 0 72; tap 확인; xml slides/slide3.xml h="914400"
+차트 자료 고치기 | O | F8 표·차트 → 차트 자료 | 4-ops.pptx | at 3/3; do 표·차트/차트 자료; field 0 , 값 \; 가, 3 \; 나, 5; tap 확인; xml charts/ <c:v>나</c:v>
+차트 종류·요소 | O | F8 표·차트 | 4-ops.pptx | at 3/3; do 표·차트/차트 종류; tap 꺾은선; xml charts/ lineChart; do 표·차트/차트 제목; tap 제목; field 0 새 제목; tap 확인; xml charts/ 새 제목
+[디자인]
+테마 | O | F8 디자인·보기 → 테마(색과 글꼴) | 4-ops.pptx | do 디자인·보기/테마; wait 0.4; key esc
+색·글꼴 조합 | O | F8 디자인·보기 | 4-ops.pptx | do 디자인·보기/색 조합; wait 0.4; key esc; do 디자인·보기/글꼴 조합; wait 0.4; key esc
+슬라이드 크기 | O | F8 디자인·보기 | 4-ops.pptx | do 디자인·보기/슬라이드 크기; tap 표준 4:3; wait 0.5; xml ppt/presentation.xml cx="9144000"
+배경 | O | F8 디자인·보기 → 배경 색·그라데이션·그림 | 4-ops.pptx | at 2; do 디자인·보기/배경 색; tap 색 FFC000; tap 이 슬라이드만; xml slides/slide2.xml <p:bg>
+슬라이드 마스터 | N | | |
+유인물·노트 마스터 | N | | |
+디자이너 | X | | |
+[전환·애니메이션 편집]
+전환 효과 | X | 고치기는 뺌(재생은 됨) | |
+전환 시간·자동 넘김 | X | 고치기는 뺌(재생은 됨) | |
+애니메이션 넣기 | X | 고치기는 뺌(재생은 됨) | |
+애니메이션 순서·시간 | X | 고치기는 뺌(재생은 됨) | |
+이동 경로 | X | 고치기는 뺌(재생은 됨) | |
+애니메이션 창 | X | 고치기는 뺌(재생은 됨) | |
+[슬라이드 쇼]
+발표 시작 | O | F5 | 4-ops.pptx | key f5; until 발표 1/4; key esc; wait 0.8
+앞뒤로 넘기기 | O | ◀ ▶ · 마우스 · 리모컨 | 4-ops.pptx | key f5; until 발표 1/4; key right; until 발표 2/4; key left; until 발표 1/4; key esc; wait 0.8; is 지금 = 1
+애니메이션·전환 재생 | O | F5 — 파일에 든 전환과 애니메이션을 그대로 | 5-show.pptx | key f5; until 단계 0/3; key right; expect 단계 1/3; wait 0.8; key right; wait 0.8; key right; expect 단계 3/3; wait 0.8; key right; until 발표 2/6 단계 0/2 전환 push; wait 1; key right; wait 1.3; key right; expect 단계 2/2; wait 1.2; key right; until 발표 4/6; key esc; wait 0.8
+자동으로 넘기기·숨긴 장 건너뛰기 | O | F5 | 5-show.pptx | at 2; key f5; until 단계 0/2; key right; wait 1.3; key right; wait 1.2; key right; until 발표 4/6; wait 0.8; key right; until 발표 5/6; until 발표 6/6; key esc; wait 0.8
+동영상·소리 재생 | N | | |
+발표자 보기 | P | 발표 중 N = 노트 보기(두 화면은 아님) | 5-show.pptx | key f5; until 단계 0/3; key n; expect 여기서 천천히; key esc; wait 0.8
+펜·레이저 포인터 | O | 발표 중 P · L (E = 지우기) | 4-ops.pptx | key f5; until 발표 1/4; key p; expect 펜:; drag 300 300 900 600; key l; expect 레이저:; key esc; key esc; wait 0.8
+쇼 재구성 | N | | |
+쇼 설정(반복 등) | O | F8 슬라이드 쇼 → 쇼를 되풀이 | 4-ops.pptx | do 슬라이드 쇼/쇼를 되풀이; xml presProps.xml loop="1"; at 4; key f5; until 발표 4/4; key right; until 발표 1/4; key esc; wait 0.8
+예행연습·녹화 | N | | |
+번호로 이동 | O | 발표 중 번호+Enter | 4-ops.pptx | key f5; until 발표 1/4; key 3 enter; until 발표 3/4; key esc; wait 0.8; is 지금 = 3
+링크 누르기 | O | 발표 중 개체 누르기 | 5-show.pptx | at 4; key f5; until 발표 4/6; wait 1; click 430 290; until 발표 1/6; key esc; wait 0.8
+실시간 자막 | X | | |
+[검토]
+메모 달기 | O | Shift+F2 | |
+메모 답글 | O | 메모 목록 → 답글 | |
+메모 해결 | P | 메모 목록(새 형식 메모만) | |
+메모 고치기·지우기 | O | 메모 목록 | |
+메모 목록·찾아가기 | O | F4 | |
+문서 비교 | N | | |
+접근성 검사 | N | | |
+잉크 | N | | |
+맞춤법 | X | | |
+번역 | X | | |
+[보기·도구]
+화면 확대·축소 | O | F8 디자인·보기 → 화면 크게 | 4-ops.pptx | do 디자인·보기/화면 크게; do 디자인·보기/화면 크게; wait 0.5; do 디자인·보기/화면에 맞추기
+눈금자·격자·안내선 | P | F8 디자인·보기 → 격자 보기(1cm) | 4-ops.pptx | do 디자인·보기/격자 보기; wait 0.3; do 디자인·보기/격자 보기
+흑백 보기 | N | | |
+읽기용 보기 | N | | |
+매크로 | X | | |
+추가 기능 | X | | |
+Copilot | X | | |

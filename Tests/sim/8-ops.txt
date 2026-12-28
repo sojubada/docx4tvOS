@@ -6,7 +6,7 @@ until 가나다 첫째
 wait 1
 at 글:Hello
 key f8
-until 문단 앞뒤
+until PDF 로
 shot 01-commands
 tap 글자
 shot 02-font
@@ -62,12 +62,12 @@ tap 6-pic
 wait 2
 do 개체/작게
 shot 05-picture
-at 6
+at 5
 do 삽입/도형
 tap 타원
 field 0 도형글
 tap 확인
-at 7
+at 5
 do 삽입/차트
 tap 세로 막대
 wait 0.8

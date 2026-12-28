@@ -104,6 +104,9 @@ final class KeyRouter {
         return f
     }
 
+    /// Shift 를 누르고 있는가(마우스로 여럿 고를 때).
+    var shiftDown: Bool { currentGCModifiers().contains(.shift) }
+
     // MARK: 경로 2 — UIPress
 
     /// 반환 true = 우리가 처리했으므로 UIKit 으로 넘기지 않는다.

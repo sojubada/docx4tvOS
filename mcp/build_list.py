@@ -3,7 +3,7 @@
 
     python3 build_list.py [office4tvos-features.xlsx]
 """
-import os, sys
+import re, os, sys
 from openpyxl import Workbook, load_workbook
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -25,7 +25,7 @@ def rows(path):
         f = [x.strip() for x in line.split("|", 4)]
         f += [""] * (5 - len(f)); n += 1
         assert f[1] in STATE, line
-        yield [f"{tag}{n:03d}", group, f[0], STATE[f[1]], f[2], f[3], "\n".join(x.strip() for x in f[4].split(";") if x.strip())]
+        yield [f"{tag}{n:03d}", group, f[0], STATE[f[1]], f[2], f[3], "\n".join(x.strip().replace("\\;", ";") for x in re.split(r"(?<!\\);", f[4]) if x.strip())]
 
 
 def main():

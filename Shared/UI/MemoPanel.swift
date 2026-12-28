@@ -8,7 +8,7 @@ enum MemoAuthor {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
     /// 이름이 없으면 한 번 묻고 이어서 한다.
-    static func ensure(_ vc: UIViewController, _ go: @escaping (String) -> Void) { if let n = name { go(n) } else { ask(vc, go) } }
+    static func ensure(_ vc: UIViewController, _ go: @escaping (String) -> Void) { if let n = name ?? (TestPort.shared.isOn ? "시험" : nil) { go(n) } else { ask(vc, go) } }
     static func ask(_ vc: UIViewController, _ go: ((String) -> Void)? = nil) {
         vc.ask("메모에 쓸 이름", "워드·엑셀·파워포인트에서 작성자로 보입니다.", fields: [("이름", name ?? "", false)]) { v in
             let n = TextEditorModel.clean(v[0]).trimmingCharacters(in: .whitespaces)

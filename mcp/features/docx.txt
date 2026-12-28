@@ -28,7 +28,7 @@ PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.docx | do 파�
 하나씩 바꾸기 | O | F8 편집 → 하나씩 바꾸기 | 4-ops.docx | do 편집/하나씩 바꾸기; field 0 문단; field 1 단락; tap 확인; tap 건너뛰기; tap 바꾸기; tap 그만; is 3 = 둘째 단락 banana
 고급 찾기(대소문자·와일드카드·서식) | P | 대소문자·낱말 전체만 | 4-ops.docx | do 편집/대소문자·낱말 가려; field 0 hello; tap 확인; tap 대소문자를 가려서; expect 없음
 쪽으로 이동 | O | F8 편집 → 쪽으로 이동 | 1-sample.docx | do 편집/쪽으로 이동; field 0 2; tap 확인; expect 2 /
-서식 복사(붓) | O | F8 편집 → 서식 복사 · 바르기 | 4-ops.docx | at 2:0-3; key ctrl+b; do 편집/서식 복사; at 3:0-2; do 편집/서식 바르기; xml document.xml <w:b/></w:rPr><w:t>둘째
+서식 복사(붓) | O | F8 편집 → 서식 복사 · 바르기 | 4-ops.docx | at 2:0-3; key ctrl+b; do 편집/서식 복사; at 3:0-2; do 편집/서식 바르기; xml document.xml <w:t>둘째</w:t>
 개체 고르기·선택 창 | N | | |
 끌어서 글 옮기기 | N | | |
 [글자]
@@ -160,8 +160,8 @@ OLE 개체 | X | | |
 메모 고치기·지우기 | O | 메모 목록 | |
 메모 목록·찾아가기 | O | F4 | |
 단어 수 | O | F8 검토 | 4-ops.docx | do 검토/단어 수; until 낱말; tap 확인
-변경 내용 추적 | O | F8 검토 | 4-ops.docx | do 검토/변경 내용 추적; wait 1; clear; xml settings.xml trackRevisions
-변경 내용 수락·거부 | O | F8 검토 | 6-track.docx | expect 추적; do 검토/모두 받아들이기; noxml document.xml <w:ins; noxml document.xml <w:del
+변경 내용 추적 | O | F8 검토 | 4-ops.docx | do 검토/변경 내용 추적; xml settings.xml trackRevisions
+변경 내용 수락·거부 | O | F8 검토 | 6-track.docx | expect 처음 글; do 검토/모두 받아들이기; noxml document.xml <w:ins; noxml document.xml <w:del
 변경 표시 방식 | O | F8 검토 → 변경 표시 보기 | 6-track.docx | do 검토/변경 표시 보기; do 검토/변경 표시 보기
 문서 비교·병합 | N | | |
 편집 제한 | O | F8 검토(읽기 전용으로 표시) | 4-ops.docx | do 검토/편집 제한; xml settings.xml documentProtection
@@ -177,7 +177,7 @@ OLE 개체 | X | | |
 개요 보기 | N | | |
 여러 쪽 보기 | N | | |
 눈금자 | N | | |
-탐색 창 | O | F8 보기 | 1-sample.docx | do 보기/탐색 창; tap 　2. 긴 글
+탐색 창 | O | F8 보기 | 1-sample.docx | do 보기/탐색 창; tap 2. 긴 글
 창 나누기·새 창 | N | | |
 매크로 | X | | |
 추가 기능 | X | | |

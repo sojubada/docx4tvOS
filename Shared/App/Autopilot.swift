@@ -117,20 +117,23 @@ enum Autopilot {
             again()
         // do 묶음/명령 — ‘모든 기능’의 명령을 바로. 없거나 꺼져 있으면 실패.
         case "do":
-            let p = arg.split(separator: "/", maxSplits: 1).map(String.init), g = editor?.commandGroups ?? []
-            let c = p.count == 2 ? g.first { $0.title == p[0] }?.items.first { $0.title == p[1] } ?? g.first { $0.title == p[0] }?.items.first { $0.title.hasPrefix(p[1]) } : nil
-            note(c?.enabled == true, s + (c == nil ? " — 없는 명령" : c!.enabled ? "" : " — 지금 쓸 수 없음")); if c?.enabled == true { c!.run() }; go(0.6)
+            let p = arg.split(separator: "/", maxSplits: 1).map(String.init)
+            func find() -> Command? { guard p.count == 2, let g = editor?.commandGroups.filter({ $0.title == p[0] }).flatMap(\.items) else { return nil }; return g.first { $0.title == p[1] } ?? g.first { $0.title.hasPrefix(p[1]) } }
+            // 앞의 입력 창이 닫히고 그 일이 끝나기를 기다려 본다.
+            poll({ find()?.enabled == true }) { ok in
+                let c = find(); note(ok, s + (c == nil ? " — 없는 명령" : ok ? "" : " — 지금 쓸 수 없음")); if ok { c?.run() }; go(0.6)
+            }
         // at 자리 — 칸 주소, 문단 번호, 쪽/개체처럼 앱마다 뜻이 다르다.
-        case "at": editor?.commitEditing(); note(editor?.testGo(arg) == true, s); go(0.2)
+        case "at": poll({ FocusDriver.shared.keyWindow?.rootViewController?.presentedViewController == nil }) { _ in editor?.commitEditing(); note(editor?.testGo(arg) == true, s); go(0.2) }
         // is 자리 = 값
         case "is":
             let k = arg.range(of: " ="), a = k.map { String(arg[..<$0.lowerBound]) } ?? arg, want = k.map { arg[$0.upperBound...].trimmingCharacters(in: .whitespaces) } ?? ""
-            let v = editor?.testValue(a)
-            note(v?.trimmingCharacters(in: .whitespaces) == want, s + " — 실제 " + (v ?? "없음")); go(0.05)
+            func now() -> String? { editor?.testValue(a)?.trimmingCharacters(in: .whitespaces) }
+            poll({ now() == want }) { ok in note(ok, s + " — 실제 " + (now() ?? "없음")); go(0.05) }
         // xml 부분이름 글 — 저장될 파일의 그 부분에 이 글이 들어 있다 / 없다
         case "xml", "noxml":
-            let k = arg.firstIndex(of: " ") ?? arg.endIndex, n = String(arg[..<k]), t = arg[k...].dropFirst(), x = parts(n)
-            note(cmd == "noxml" ? x?.contains(t) != true : x?.contains(t) == true, s + (x == nil ? " — 그런 부분 없음" : "")); go(0.05)
+            let k = arg.firstIndex(of: " ") ?? arg.endIndex, n = String(arg[..<k]), t = String(arg[k...].dropFirst())
+            poll({ let x = parts(n); return cmd == "noxml" ? x?.contains(t) != true : x?.contains(t) == true }) { ok in note(ok, s + (parts(n) == nil ? " — 그런 부분 없음" : "")); go(0.05) }
         case "clear": while let p = FocusDriver.shared.keyWindow?.rootViewController?.presentedViewController, !p.isBeingDismissed { p.dismiss(animated: false); break }; go(0.4)
         case "expect", "until":
             waitFor(arg, cmd == "until" ? 25 : 5) { ok in note(ok, s + (ok ? "" : " — 화면: " + String(texts().joined(separator: " | ").prefix(500)))); go(0.1) }
@@ -139,10 +142,16 @@ enum Autopilot {
         case "shot":
             let req = dir.appendingPathComponent(arg + ".req")
             try? Data().write(to: req)
-            func poll(_ n: Int) { if !FileManager.default.fileExists(atPath: req.path) || n > 240 { next(i + 1) } else { after(0.25) { poll(n + 1) } } }
-            after(0.5) { poll(0) }
+            func seen(_ n: Int) { if !FileManager.default.fileExists(atPath: req.path) || n > 240 { next(i + 1) } else { after(0.25) { seen(n + 1) } } }
+            after(0.5) { seen(0) }
         default: note(false, "모르는 명령 \(s)"); go(0)
         }
+    }
+    /// 3초까지 되풀이해 본다. 창이 닫힌 뒤에야 끝나는 일이 있다.
+    private static func poll(_ ok: @escaping () -> Bool, _ done: @escaping (Bool) -> Void) {
+        let end = Date().addingTimeInterval(3)
+        func look() { if ok() { done(true) } else if Date() > end { done(false) } else { after(0.35) { look() } } }
+        look()
     }
     private static func waitFor(_ t: String, _ limit: Double, _ done: @escaping (Bool) -> Void) {
         let end = Date().addingTimeInterval(limit)
