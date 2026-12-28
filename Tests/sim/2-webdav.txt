@@ -23,6 +23,7 @@ until 원격 시험.docx
 shot 03-list
 tap 원격 시험
 until 쪽
+wait 1.2
 key ctrl+end
 type  dav-ok
 key ctrl+s
