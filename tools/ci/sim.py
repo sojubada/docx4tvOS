@@ -51,10 +51,19 @@ data = sim("get_app_container", U, bid, "data").strip()
 files = f"{data}/Library/Caches/Files"; os.makedirs(files, exist_ok=True)
 for f in glob.glob(f"Tests/fixtures/*.{ext}") + glob.glob("Tests/fixtures/*.csv") * (ext == "xlsx") + glob.glob("Tests/fixtures/*.png"): shutil.copy(f, files)
 ap = f"{data}/Library/Caches/autopilot"
+def pid_of(): return next((l.split()[0] for l in sim("spawn", U, "launchctl", "list", check=False).splitlines() if bid in l and l.split()[0].isdigit()), None)
+def stall(name):
+    """앱이 멈춘 것 같을 때 그 순간 무엇을 하고 있었는지(스레드마다 호출 자리)를 남긴다."""
+    p = pid_of()
+    if not p: return print("STALL", name, "앱 없음", flush=True)
+    f = f"{OUT}/stall-{name}.txt"; sh("sample", p, "3", "-file", f, check=False)
+    t = open(f, errors="replace").read() if os.path.exists(f) else ""
+    print("STALL", name, "pid", p, flush=True); print("\n".join(l for l in t[t.find("Call graph"):].splitlines()[:90]), flush=True)
 
 for sc in sorted(glob.glob("Tests/sim/*.txt")):
     name = os.path.basename(sc)[:-4]
     if len(sys.argv) > 4 and not re.search(sys.argv[4], name): continue
+    if "stress" in name and (len(sys.argv) <= 4 or "stress" not in sys.argv[4]): continue
     steps = [l.strip() for l in open(sc, encoding="utf-8") if l.strip() and not l.startswith("#")]
     shutil.rmtree(ap, ignore_errors=True)
     # 끄자마자 다시 켜면 tvOS 26 시뮬레이터가 앱을 뒤에 둔 채로 두는 일이 있다. 쉬었다 켜고, 첫 결과가 안 오면 한 번 더 켠다.
@@ -64,11 +73,14 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
         wait = time.time() + 25
         while time.time() < wait and not os.path.exists(f"{ap}/result.txt"): time.sleep(0.3)
         if os.path.exists(f"{ap}/result.txt"): break
-    end = time.time() + 60 + 4 * len(steps)
+    end = time.time() + 60 + 4 * len(steps); size, since, told = 0, time.time(), False
     while time.time() < end and not os.path.exists(f"{ap}/done"):
         for r in glob.glob(f"{ap}/*.req"):
             sim("io", U, "screenshot", "--type=jpeg", f"{OUT}/{name}-{os.path.basename(r)[:-4]}.jpg", check=False); os.remove(r)
         if exe not in sim("spawn", U, "launchctl", "list", check=False) and bid not in sim("spawn", U, "launchctl", "list", check=False): break
+        n = os.path.getsize(f"{ap}/result.txt") if os.path.exists(f"{ap}/result.txt") else 0
+        if n != size: size, since = n, time.time()
+        if time.time() - since > 70 and not told: told = True; stall(name)
         time.sleep(0.2)
     for x in glob.glob(f"{ap}/*.jpg"): shutil.copy(x, f"{OUT}/{name}-{os.path.basename(x)}")
     done = os.path.exists(f"{ap}/done")
@@ -86,8 +98,14 @@ if (len(sys.argv) <= 4 or not sys.argv[4] or "features" in sys.argv[4]) and os.p
     subprocess.run([sys.executable, "mcp/build_list.py", book], check=True)
     more = [x for o in re.findall(r"features:([^|]+)", sys.argv[4] if len(sys.argv) > 4 else "") for k in o.split(",") for x in ("--only", k)]
     p = subprocess.Popen([sys.executable, "mcp/tvtest_mcp.py", "run", ext, "--host", "127.0.0.1", "--pin", "123456", "--target", "시뮬레이터", *more], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
-    n = 0
+    n = 0; heard = [time.time(), False]
+    def listen():
+        while p.poll() is None:
+            if time.time() - heard[0] > 100 and not heard[1]: heard[1] = True; stall("features")
+            time.sleep(2)
+    threading.Thread(target=listen, daemon=True).start()
     for l in p.stdout:
+        heard[0] = time.time()
         if l[:5] in ("PASS ", "FAIL "): add(l.startswith("PASS"), "[기능]", l[5:].strip()); n += 1
         else: print(l.rstrip(), flush=True)
     add(p.wait() in (0, 1) and n > 0, "[기능] 완주", f"{n}개")
