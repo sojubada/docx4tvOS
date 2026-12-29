@@ -28,7 +28,13 @@ enum Autopilot {
     }
     /// 명령들을 차례로 하고 결과를 준다. 하나라도 틀리면 거기서 멈춘다.
     static func run(_ s: [String], _ f: @escaping ([String]) -> Void) { steps = s; results = []; done = f; next(0) }
-    private static func finish() { let f = done; done = nil; f?(results) }
+    /// 시뮬레이터 시험이면 그때의 화면을 남긴다(기기에서는 남기지 않는다).
+    private static func keep(_ n: String) {
+        guard ProcessInfo.processInfo.arguments.contains("-testport") else { return }
+        try? picture()?.write(to: dir.appendingPathComponent(n.replacingOccurrences(of: "/", with: "·") + ".jpg"))
+    }
+    private static var fails = 0
+    private static func finish() { if results.last?.hasPrefix("FAIL") == true { fails += 1; keep("FAIL-\(fails)") }; let f = done; done = nil; f?(results) }
     /// 떠 있는 것을 모두 닫고 새 문서를 연다. 앞 문서는 저장하지 않는다.
     static func open(_ d: Data, name: String, _ f: @escaping (Bool, String) -> Void) {
         guard !running, let nav = FocusDriver.shared.keyWindow?.rootViewController as? UINavigationController else { return f(false, "시험이 돌고 있습니다") }
@@ -169,7 +175,7 @@ enum Autopilot {
             func one(_ k: Int) { if k >= n { return go(0.1) }; try? picture()?.write(to: dir.appendingPathComponent("\(p.first ?? "burst")-\(String(format: "%02d", k)).jpg")); after(d) { one(k + 1) } }
             one(0)
         case "burst": go(0.1)
-        case "shot" where done != nil: go(0.1)
+        case "shot" where done != nil: keep(arg); go(0.1)
         case "shot":
             let req = dir.appendingPathComponent(arg + ".req")
             try? Data().write(to: req)

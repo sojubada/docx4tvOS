@@ -163,28 +163,28 @@ OLE 개체 | X | | |
 Copilot | X | | |
 
 [오른쪽 단추]
-칸: 메뉴 모양 | M | 칸에서 오른쪽 단추 | 4-ops.xlsx | at A2; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/골라 붙이기/고치기/내용 지우기/행·열 넣기와 지우기/정렬·필터/숫자 모양/칸 색/글자 색/칸 합치기·나누기/메모 달기/모든 기능
+칸: 메뉴 모양 | M | 칸에서 오른쪽 단추 | 4-ops.xlsx | at A2; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/골라 붙이기/고치기/내용 지우기/행·열 넣기와 지우기/정렬·필터/숫자 모양/칸 색/글자 색/칸 합치기·나누기/메모 달기/모든 기능; shot 우클릭-칸_메뉴_모양
 밖을 누르면 닫힘 | M | | 4-ops.xlsx | at C3; rmenu; expect 숫자 모양; click 1700 900; absent 숫자 모양; rmenu; key esc; wait 0.4; absent 숫자 모양
 오려 두기 → 붙이기 | M | | 4-ops.xlsx | at A2; rmenu; tap 오려 두기; at H2; rmenu; tap 붙이기; is H2 = 가위; is A2 =
 복사 → 붙이기(수식이 따라감) | M | | 4-ops.xlsx | at E2; rmenu; tap 복사; at E8; rmenu; tap 붙이기; is E8 = 0; is E2 = 36000
 고른 범위 지키기 | M | 범위를 고르고 그 안에서 오른쪽 단추 | 4-ops.xlsx | at A2:B3; rmenu; tap 복사; at H2; rmenu; tap 붙이기; is H2 = 가위; is I3 = 부산
-골라 붙이기: 메뉴 모양 | M | | 4-ops.xlsx | at E2; key ctrl+c; at H2; rmenu; tap 골라 붙이기; menu 값만/값과 서식/수식만/서식만/행과 열을 바꿔서(값)/더하기/빼기/곱하기/나누기
+골라 붙이기: 메뉴 모양 | M | | 4-ops.xlsx | at E2; key ctrl+c; at H2; rmenu; tap 골라 붙이기; menu 값만/값과 서식/수식만/서식만/행과 열을 바꿔서(값)/더하기/빼기/곱하기/나누기; shot 우클릭-골라_붙이기_메뉴_모양
 골라 붙이기: 값·수식 | M | | 4-ops.xlsx | at E2; key ctrl+c; at H2; rmenu; tap 골라 붙이기; tap 값만; is H2 = 36000; noxml sheet1.xml r="H2"><f>; at E9; rmenu; tap 골라 붙이기; tap 수식만; is E9 = 0; at H4; rmenu; tap 골라 붙이기; tap 값과 서식; is H4 = 36000
 골라 붙이기: 서식만·행열 바꿔서 | M | | 4-ops.xlsx | at C2; key ctrl+b; key ctrl+c; at C5; rmenu; tap 골라 붙이기; tap 서식만; is C5 = 7; at A2:B2; key ctrl+c; at H4; rmenu; tap 골라 붙이기; tap 행과 열; is H5 = 서울
 골라 붙이기: 계산 | M | | 4-ops.xlsx | at C5; key ctrl+c; at C2; rmenu; tap 골라 붙이기; tap 더하기; is C2 = 19; rmenu; tap 골라 붙이기; tap 빼기; is C2 = 12; rmenu; tap 골라 붙이기; tap 곱하기; is C2 = 84; rmenu; tap 골라 붙이기; tap 나누기; is C2 = 12
 고치기 | M | | 4-ops.xlsx | at A3; rmenu; tap 고치기; type 12; key enter; wait 0.4; is A3 = 풀12
 내용 지우기 | M | | 4-ops.xlsx | at A3; rmenu; tap 내용 지우기; is A3 =
 행·열 넣기와 지우기 | M | | 4-ops.xlsx | at A3; rmenu; tap 행·열; tap 위에 1행; is A4 = 풀; rmenu; tap 행·열; tap 1행 지우기; is A3 = 풀; rmenu; tap 행·열; tap 왼쪽에 1열; is B3 = 풀; rmenu; tap 행·열; tap 1열 지우기; is A3 = 풀
-정렬 | M | | 4-ops.xlsx | at C2; rmenu; tap 정렬·필터; tap C열 내림차순; is C2 = 200; is C8 = 350; rmenu; tap 정렬·필터; tap C열 오름차순; is C2 = 7
+정렬 | M | | 4-ops.xlsx | at C2; rmenu; tap 정렬·필터; wait 0.4; shot 우클릭-정렬; tap C열 내림차순; is C2 = 200; is C8 = 350; rmenu; tap 정렬·필터; tap C열 오름차순; is C2 = 7
 여러 기준으로 정렬 | M | | 4-ops.xlsx | at A2; rmenu; tap 정렬·필터; tap 여러 기준; wait 0.5; menu; key esc
 필터 | M | | 4-ops.xlsx | at B2; rmenu; tap 정렬·필터; tap 필터 걸기; rmenu; tap 정렬·필터; tap 이 열에서; tap 값 하나만; tap 서울; xml sheet1.xml hidden="1"; rmenu; tap 정렬·필터; tap 필터 풀기; noxml sheet1.xml hidden="1"
-숫자 모양 | M | | 4-ops.xlsx | at D2; rmenu; tap 숫자 모양; tap 1,234 쉼표; is D2 = 3,000; rmenu; tap 숫자 모양; tap 소수 자리 늘리기; is D2 = 3,000.0; rmenu; tap 숫자 모양; tap 12% 백분율; is D2 = 300000%
-칸 색·글자 색 | M | | 4-ops.xlsx | at A1; rmenu; tap 칸 색; tap 색 FFC000; xml styles.xml FFC000; rmenu; tap 글자 색; tap 색 C00000; xml styles.xml C00000
+숫자 모양 | M | | 4-ops.xlsx | at D2; rmenu; tap 숫자 모양; wait 0.4; shot 우클릭-숫자_모양; tap 1,234 쉼표; is D2 = 3,000; rmenu; tap 숫자 모양; tap 소수 자리 늘리기; is D2 = 3,000.0; rmenu; tap 숫자 모양; tap 12% 백분율; is D2 = 300000%
+칸 색·글자 색 | M | | 4-ops.xlsx | at A1; rmenu; tap 칸 색; wait 0.4; shot 우클릭-칸_색·글자_색; tap 색 FFC000; xml styles.xml FFC000; rmenu; tap 글자 색; tap 색 C00000; xml styles.xml C00000
 칸 합치기·나누기 | M | 여러 칸을 고르고 | 4-ops.xlsx | at H2:I3; rmenu; tap 칸 합치기; xml sheet1.xml H2:I3; rmenu; tap 칸 합치기; noxml sheet1.xml H2:I3
 메모 달기 → 답글 | M | | 4-ops.xlsx | at A3; rmenu; tap 메모 달기; type abc; key ctrl+enter; wait 0.8; xml threadedComment ref="A3"; at A3; rmenu; tap 이 메모에 답글; type abc; key ctrl+enter; wait 0.8; xml threadedComment parentId
-모든 기능 | M | | 4-ops.xlsx | at A3; rmenu; tap 모든 기능; expect 데이터; key esc
-행 머리글 | M | 왼쪽 행 번호에서 오른쪽 단추 | 4-ops.xlsx | rmenu 행:3; menu; tap 위에 행 넣기; is A4 = 풀; rmenu 행:3; tap 행 지우기; is A3 = 풀; rmenu 행:3; tap 행 높이; field 0 40; tap 확인; xml sheet1.xml ht="40.; rmenu 행:3; tap 행 숨기기; xml sheet1.xml hidden="1"; rmenu 행:4; tap 숨긴 행; noxml sheet1.xml hidden="1"
-열 머리글 | M | 위쪽 열 이름에서 오른쪽 단추 | 4-ops.xlsx | rmenu 열:2; menu; tap 왼쪽에 열 넣기; is C2 = 서울; rmenu 열:2; tap 열 지우기; is B2 = 서울; rmenu 열:2; tap 열 너비; field 0 25; tap 확인; xml sheet1.xml width="25; rmenu 열:2; tap 열 숨기기; xml sheet1.xml hidden="1"; rmenu 열:3; tap 숨긴 열; noxml sheet1.xml hidden="1"; rmenu 열:3; tap 내용 지우기; is C2 =
-시트 이름표 | M | 아래 시트 이름에서 오른쪽 단추 | 4-ops.xlsx | rmenu 탭:2; menu; tap 이름 바꾸기; field 0 둘째; tap 확인; xml workbook.xml 둘째; rmenu 탭:2; tap 왼쪽으로 옮기기; is A1 = 309700; rmenu 탭:1; tap 시트 복사; xml workbook.xml 둘째 (2); rmenu 탭:1; tap 새 시트; is A1 =; rmenu 탭:1; tap 이름표 색; tap 색 FF0000; xml sheet tabColor
-개체 | M | 도형·차트에서 오른쪽 단추 | 4-ops.xlsx | at G4; do 삽입·개체/글상자 넣기; field 0 상자; tap 확인; rmenu; menu 글 고치기/크게/작게/크기 적기/지우기; tap 글 고치기; field 0 고침; tap 확인; xml drawings/drawing 고침; rmenu; tap 지우기; noxml sheet1.xml <drawing
+모든 기능 | M | | 4-ops.xlsx | at A3; rmenu; tap 모든 기능; expect 데이터; wait 0.4; shot 우클릭-모든_기능; key esc
+행 머리글 | M | 왼쪽 행 번호에서 오른쪽 단추 | 4-ops.xlsx | rmenu 행:3; menu; wait 0.4; shot 우클릭-행_머리글; tap 위에 행 넣기; is A4 = 풀; rmenu 행:3; tap 행 지우기; is A3 = 풀; rmenu 행:3; tap 행 높이; field 0 40; tap 확인; xml sheet1.xml ht="40.; rmenu 행:3; tap 행 숨기기; xml sheet1.xml hidden="1"; rmenu 행:4; tap 숨긴 행; noxml sheet1.xml hidden="1"
+열 머리글 | M | 위쪽 열 이름에서 오른쪽 단추 | 4-ops.xlsx | rmenu 열:2; menu; wait 0.4; shot 우클릭-열_머리글; tap 왼쪽에 열 넣기; is C2 = 서울; rmenu 열:2; tap 열 지우기; is B2 = 서울; rmenu 열:2; tap 열 너비; field 0 25; tap 확인; xml sheet1.xml width="25; rmenu 열:2; tap 열 숨기기; xml sheet1.xml hidden="1"; rmenu 열:3; tap 숨긴 열; noxml sheet1.xml hidden="1"; rmenu 열:3; tap 내용 지우기; is C2 =
+시트 이름표 | M | 아래 시트 이름에서 오른쪽 단추 | 4-ops.xlsx | rmenu 탭:2; menu; wait 0.4; shot 우클릭-시트_이름표; tap 이름 바꾸기; field 0 둘째; tap 확인; xml workbook.xml 둘째; rmenu 탭:2; tap 왼쪽으로 옮기기; is A1 = 309700; rmenu 탭:1; tap 시트 복사; xml workbook.xml 둘째 (2); rmenu 탭:1; tap 새 시트; is A1 =; rmenu 탭:1; tap 이름표 색; tap 색 FF0000; xml sheet tabColor
+개체 | M | 도형·차트에서 오른쪽 단추 | 4-ops.xlsx | at G4; do 삽입·개체/글상자 넣기; field 0 상자; tap 확인; rmenu; menu 글 고치기/크게/작게/크기 적기/지우기; wait 0.4; shot 우클릭-개체; tap 글 고치기; field 0 고침; tap 확인; xml drawings/drawing 고침; rmenu; tap 지우기; noxml sheet1.xml <drawing
 글을 고치는 칸에서 | M | 칸을 두 번 누른 뒤 오른쪽 단추 | 4-ops.xlsx | at A2; key f2; wait 0.4; key ctrl+a; rmenu; tap 복사; key esc; at H2; key f2; wait 0.4; rmenu; tap 붙이기; key enter; wait 0.4; is H2 = 가위

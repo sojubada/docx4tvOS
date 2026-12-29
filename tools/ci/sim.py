@@ -91,6 +91,7 @@ if (len(sys.argv) <= 4 or re.search(sys.argv[4], "features")) and os.path.exists
         if l[:5] in ("PASS ", "FAIL "): add(l.startswith("PASS"), "[기능]", l[5:].strip()); n += 1
         else: print(l.rstrip(), flush=True)
     add(p.wait() in (0, 1) and n > 0, "[기능] 완주", f"{n}개")
+    for x in glob.glob(f"{ap}/*.jpg"): shutil.copy(x, f"{OUT}/기능-{os.path.basename(x)}")
 pid = next((l.split()[0] for l in sim("spawn", U, "launchctl", "list", check=False).splitlines() if bid in l and l.split()[0].isdigit()), None)
 if pid:
     m = re.search(r"phys_footprint:\s*([\d.]+)\s*(\w+)", sh("footprint", "-p", pid, check=False) or "")

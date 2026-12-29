@@ -176,30 +176,30 @@ OLE 개체 | X | | |
 Copilot | X | | |
 
 [오른쪽 단추]
-도형: 메뉴 모양 | M | 도형 위에서 오른쪽 단추 | 4-ops.pptx | at 2/1; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/복제/지우기/글 고치기/채우기 색/윤곽선 색/크기와 자리/돌리기/방향키로 옮기기/맨 앞으로/맨 뒤로/메모 달기/모든 기능
+도형: 메뉴 모양 | M | 도형 위에서 오른쪽 단추 | 4-ops.pptx | at 2/1; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/복제/지우기/글 고치기/채우기 색/윤곽선 색/크기와 자리/돌리기/방향키로 옮기기/맨 앞으로/맨 뒤로/메모 달기/모든 기능; shot 우클릭-도형_메뉴_모양
 밖을 누르면 닫힘 | M | | 4-ops.pptx | at 2/1; rmenu; expect 채우기 색; click 1850 60; absent 채우기 색; rmenu; key esc; wait 0.4; absent 채우기 색
 복사 → 붙이기(다른 슬라이드) | M | | 4-ops.pptx | at 2/1; rmenu; tap 복사; at 4; rmenu 빈곳; tap 붙이기; is 4/3 = 가; is 개체 = 3
 오려 두기 → 붙이기(그림) | M | 그림이 그대로 이어지는지 | 4-ops.pptx | at 2/4; rmenu; tap 오려 두기; is 개체 = 3; at 4; rmenu 빈곳; tap 붙이기; is 개체 = 3; xml _rels/slide4.xml.rels /image
 여럿 고른 채 복사 | M | 여러 개체를 고르고 그 위에서 | 4-ops.pptx | at 2; do 편집/모두 고르기; rmenu; expect 개체 4개; tap 복사; at 4; rmenu 빈곳; tap 붙이기; is 개체 = 6
 복제·지우기 | M | | 4-ops.pptx | at 2/1; rmenu; tap 복제; is 개체 = 5; at 2/5; rmenu; tap 지우기; is 개체 = 4
 글 고치기 | M | | 4-ops.pptx | at 2/1; rmenu; tap 글 고치기; type 12; key esc; wait 0.4; is 2/1 = 가12
-채우기 색·윤곽선 색 | M | | 4-ops.pptx | at 2/1; rmenu; tap 채우기 색; tap 색 C00000; xml slides/slide2.xml C00000; rmenu; tap 윤곽선 색; tap 색 FFC000; xml slides/slide2.xml FFC000
-크기와 자리 | M | | 4-ops.pptx | at 2/1; rmenu; tap 크기와 자리; field 0 2.54; tap 확인; xml slides/slide2.xml cx="9144
-돌리기 | M | | 4-ops.pptx | at 2/1; rmenu; tap 돌리기; menu; tap 왼쪽으로 90도; xml slides/slide2.xml rot="16200000"; rmenu; tap 돌리기; tap 위아래; xml slides/slide2.xml flipV="1"
+채우기 색·윤곽선 색 | M | | 4-ops.pptx | at 2/1; rmenu; tap 채우기 색; wait 0.4; shot 우클릭-채우기_색·윤곽선_색; tap 색 C00000; xml slides/slide2.xml C00000; rmenu; tap 윤곽선 색; tap 색 FFC000; xml slides/slide2.xml FFC000
+크기와 자리 | M | | 4-ops.pptx | at 2/1; rmenu; tap 크기와 자리; wait 0.4; shot 우클릭-크기와_자리; field 0 2.54; tap 확인; xml slides/slide2.xml cx="9144
+돌리기 | M | | 4-ops.pptx | at 2/1; rmenu; tap 돌리기; menu; wait 0.4; shot 우클릭-돌리기; tap 왼쪽으로 90도; xml slides/slide2.xml rot="16200000"; rmenu; tap 돌리기; tap 위아래; xml slides/slide2.xml flipV="1"
 방향키로 옮기기 | M | | 4-ops.pptx | at 2/1; rmenu; tap 방향키로 옮기기; key right right; key esc; wait 0.4; noxml slides/slide2.xml <a:off x="914400" y="914400"/>
 맨 앞으로·맨 뒤로 | M | | 4-ops.pptx | at 2/1; rmenu; tap 맨 앞으로; is 2/4 = 가; rmenu; tap 맨 뒤로; is 2/1 = 가
 묶기·묶음 풀기 | M | | 4-ops.pptx | at 2; do 편집/모두 고르기; rmenu; tap 묶기; is 개체 = 1; rmenu; tap 묶음 풀기; is 개체 = 4
 그림: 자르기 | M | 그림 위에서 | 4-ops.pptx | at 2/4; rmenu; tap 그림 자르기; field 0 25; tap 확인; xml slides/slide2.xml srcRect
-메모 달기 → 답글 | M | | 4-ops.pptx | at 2/1; rmenu; tap 메모 달기; type abc; key ctrl+enter; wait 0.8; wait 0.3; xml comments/ <p:cm ; at 2/1; rmenu; tap 이 메모에 답글; type abc; key ctrl+enter; wait 0.8; xml comments/ threadingInfo
+메모 달기 → 답글 | M | | 4-ops.pptx | at 2/1; rmenu; tap 메모 달기; type abc; key ctrl+enter; wait 0.8; wait 0.3; xml comments/ <p:cm ; wait 0.4; shot 우클릭-메모_달기_답글; at 2/1; rmenu; tap 이 메모에 답글; type abc; key ctrl+enter; wait 0.8; xml comments/ threadingInfo
 모든 기능 | M | | 4-ops.pptx | at 2/1; rmenu; tap 모든 기능; expect 슬라이드 쇼; key esc
-표 | M | 표 위에서 오른쪽 단추 → 표 | 4-ops.pptx | at 3/2; at 칸:2,1; rmenu; tap 표; menu; tap 아래에 줄; is 칸:4,1 = 풀
+표 | M | 표 위에서 오른쪽 단추 → 표 | 4-ops.pptx | at 3/2; at 칸:2,1; rmenu; tap 표; menu; wait 0.4; shot 우클릭-표; tap 아래에 줄; is 칸:4,1 = 풀
 차트 | M | 차트 위에서 오른쪽 단추 → 차트 | 4-ops.pptx | at 3/3; rmenu; tap 차트; tap 차트 종류; tap 꺾은선; xml charts/ lineChart
-글상자 안: 메뉴 모양 | M | 글을 고치다가 오른쪽 단추 | 4-ops.pptx | at 1/2; key enter; key ctrl+a; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/모두 고르기/글꼴/글자 크기/글자 색/글머리·번호·줄 간격/모든 기능
+글상자 안: 메뉴 모양 | M | 글을 고치다가 오른쪽 단추 | 4-ops.pptx | at 1/2; key enter; key ctrl+a; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/모두 고르기/글꼴/글자 크기/글자 색/글머리·번호·줄 간격/모든 기능; shot 우클릭-글상자_안_메뉴_모양
 글상자 안: 오려 두기·붙이기 | M | | 4-ops.pptx | at 2/1; key enter; key ctrl+a; rmenu; tap 오려 두기; key esc; wait 0.4; is 2/1 =; at 2/2; key enter; key end; rmenu; tap 붙이기; key esc; wait 0.4; is 2/2 = 나가
 글상자 안: 글꼴·크기·색 | M | | 4-ops.pptx | at 2/1; key enter; key ctrl+a; rmenu; tap 글꼴; tap 바탕; rmenu; tap 글자 크기; field 0 44; tap 확인; rmenu; tap 글자 색; tap 색 C00000; key esc; xml slides/slide2.xml 바탕; xml slides/slide2.xml sz="4400"; xml slides/slide2.xml C00000
 글상자 안: 문단 | M | | 4-ops.pptx | at 1/2; key enter; key ctrl+a; rmenu; tap 글머리; tap 번호 매기기; tap ①; key esc; xml slides/slide1.xml circleNumDbPlain
-빈 곳: 메뉴 모양 | M | 슬라이드 빈 곳에서 오른쪽 단추 | 4-ops.pptx | at 2/1; key ctrl+c; rmenu 빈곳; menu 붙이기/새 슬라이드/레이아웃 골라 넣기/이 슬라이드 복제/이 슬라이드 지우기/앞으로 옮기기/뒤로 옮기기/레이아웃 바꾸기/배경 색/발표할 때 숨기기/슬라이드 노트/메모 달기/여기부터 발표/모든 기능
+빈 곳: 메뉴 모양 | M | 슬라이드 빈 곳에서 오른쪽 단추 | 4-ops.pptx | at 2/1; key ctrl+c; rmenu 빈곳; menu 붙이기/새 슬라이드/레이아웃 골라 넣기/이 슬라이드 복제/이 슬라이드 지우기/앞으로 옮기기/뒤로 옮기기/레이아웃 바꾸기/배경 색/발표할 때 숨기기/슬라이드 노트/메모 달기/여기부터 발표/모든 기능; shot 우클릭-빈_곳_메뉴_모양
 빈 곳: 슬라이드 넣기·복제·지우기 | M | | 4-ops.pptx | at 2; rmenu 빈곳; tap 새 슬라이드; is 쪽 = 5; at 2; rmenu 빈곳; tap 이 슬라이드 복제; is 쪽 = 6; is 3/1 = 가; rmenu 빈곳; tap 이 슬라이드 지우기; is 쪽 = 5; at 2; rmenu 빈곳; tap 레이아웃 골라; tap Blank; is 쪽 = 6
 빈 곳: 순서·숨기기·레이아웃 | M | | 4-ops.pptx | at 2; rmenu 빈곳; tap 뒤로 옮기기; is 3/1 = 가; rmenu 빈곳; tap 앞으로 옮기기; is 2/1 = 가; rmenu 빈곳; tap 발표할 때; xml slides/slide2.xml show="0"; at 1; rmenu 빈곳; tap 레이아웃 바꾸기; tap Two Content; xml _rels/slide1.xml.rels slideLayout4.xml
 빈 곳: 배경 색·노트·발표 | M | | 4-ops.pptx | at 2; rmenu 빈곳; tap 배경 색; tap 색 FFC000; tap 이 슬라이드만; xml slides/slide2.xml <p:bg>; rmenu 빈곳; tap 슬라이드 노트; field 0 새 노트; tap 확인; xml notesSlides/ 새 노트; rmenu 빈곳; tap 여기부터 발표; until 발표 2/4; key esc; wait 0.8
-왼쪽 목록에서 | M | 왼쪽 슬라이드 목록에서 오른쪽 단추 | 4-ops.pptx | at 1; rmenu 목록:3; expect 3번 슬라이드; tap 이 슬라이드 지우기; is 쪽 = 3; is 지금 = 3
+왼쪽 목록에서 | M | 왼쪽 슬라이드 목록에서 오른쪽 단추 | 4-ops.pptx | at 1; rmenu 목록:3; expect 3번 슬라이드; wait 0.4; shot 우클릭-왼쪽_목록에서; tap 이 슬라이드 지우기; is 쪽 = 3; is 지금 = 3
