@@ -9,11 +9,21 @@ on:
       only: {description: "돌릴 시나리오(정규식, 비면 전부)", type: string, default: ""}
       runner: {description: "맥 서버(배정이 안 되면 macos-15-intel)", type: string, default: "macos-15"}
       release: {description: "릴리즈로 공개", type: boolean, default: false}
+      types: {description: "형 검사만(빠름)", type: boolean, default: false}
       note: {description: "릴리즈 노트", type: string, default: ""}
 permissions: {contents: read}
 concurrency: {group: "build-${{ github.ref }}", cancel-in-progress: true}
 env: {APP: docx4tvOS, EXT: docx, XCODE: /Applications/Xcode_16.4.app}
 jobs:
+  types:
+    if: inputs.types
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo xcode-select -s "$XCODE"
+          xcrun --sdk appletvsimulator swiftc -typecheck -swift-version 5 -target arm64-apple-tvos16.0-simulator -import-objc-header App/Bridging.h -I Shared/Input -Xcc -IShared/Input -Xcc -Irust/slidecore/include -Xfrontend -warn-long-expression-type-checking=2500 $(find App Shared -name '*.swift') 2>&1 | tee build.log | grep -E "error|took" | sort -u; ! grep -q "error:" build.log
   sim:
     if: inputs.sim
     runs-on: ${{ inputs.runner }}

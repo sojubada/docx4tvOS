@@ -115,18 +115,20 @@ final class MotifView: UIView {
 
 extension UIViewController {
     func message(_ title: String, _ text: String = "", then: (() -> Void)? = nil) {
-        let ac = UIAlertController(title: title, message: text, preferredStyle: .alert)
-        ac.addAction(UIAlertAction(title: "확인", style: .default) { _ in then?() })
-        FocusDriver.shared.presenter(for: self).present(ac, animated: true)
+        popMenu(title, text.isEmpty ? nil : text, [], cancel: "확인").onCancel = then
     }
     /// 고르기. 취소는 늘 마지막에 붙는다.
     func choose(_ title: String, _ text: String? = nil, _ items: [(String, () -> Void)], cancel: String = "취소") {
-        let ac = UIAlertController(title: title, message: text, preferredStyle: .alert)
-        for (t, f) in items { ac.addAction(UIAlertAction(title: t, style: .default) { _ in f() }) }
-        ac.addAction(UIAlertAction(title: cancel, style: .cancel))
-        FocusDriver.shared.presenter(for: self).present(ac, animated: true)
+        // 설명이 붙은 것은 묻는 창이라 취소를 보이고, 그냥 메뉴는 밖을 누르거나 Esc 로 닫는다.
+        popMenu(title, text, items.map { MenuItem($0.0, $0.1) }, cancel: text == nil ? nil : cancel)
     }
+    /// 글 받기. 비밀번호가 끼어 있으면(가려야 하므로) 시스템 창으로 받는다.
     func ask(_ title: String, _ text: String? = nil, fields: [(String, String, Bool)], ok: String = "확인", _ done: @escaping ([String]) -> Void) {
+        if fields.contains(where: \.2) { return askSystem(title, text, fields: fields, ok: ok, done) }
+        FocusDriver.shared.presenter(for: self).present(AskBox(title, text, fields, ok: ok, place: PopPlace.now(for: self), done), animated: false)
+    }
+    /// 시스템 입력 창(화면을 다 쓴다). 키보드 없이 리모컨만으로 쓸 때.
+    func askSystem(_ title: String, _ text: String? = nil, fields: [(String, String, Bool)], ok: String = "확인", _ done: @escaping ([String]) -> Void) {
         let ac = UIAlertController(title: title, message: text, preferredStyle: .alert)
         for (hint, value, secret) in fields {
             ac.addTextField { $0.placeholder = hint; $0.text = value; $0.isSecureTextEntry = secret; $0.autocapitalizationType = .none; $0.autocorrectionType = .no }

@@ -37,6 +37,7 @@ enum Autopilot {
         func look() {
             if let e = editor, e.viewIfLoaded?.window != nil, !e.testBusy, nav.transitionCoordinator == nil { return after(0.4) { f(true, name) } }
             if let a = FocusDriver.shared.topController as? UIAlertController { return f(false, a.message ?? a.title ?? "") }
+            if FocusDriver.shared.topController is PopMenu { return f(false, texts().suffix(3).joined(separator: " ")) }
             Date() > end ? f(false, "40초 안에 열리지 않음") : after(0.2) { look() }
         }
         after(0.3) { DocumentOpener.show(d, DocumentRef(location: nil, name: name), from: nav.topViewController ?? nav); after(0.3) { look() } }
@@ -80,6 +81,21 @@ enum Autopilot {
         case "type": for c in arg { type(c) }; go(0.3)
         case "click" where nums.count >= 2: click(nums, .left); go(0.6)
         case "rclick" where nums.count >= 2: click(nums, .right); go(0.6)
+        // rmenu [자리] — 고치던 자리(또는 앱이 아는 자리: 행:3, 탭:2, 빈곳 …)에서 마우스 오른쪽 단추를 누른다.
+        case "rmenu":
+            poll({ FocusDriver.shared.keyWindow?.rootViewController?.presentedViewController == nil }) { _ in
+                guard let e = editor, let p = arg.isEmpty ? e.popAnchor.map({ CGPoint(x: $0.midX, y: $0.midY) }) : e.testPoint(arg) else { note(false, s + " — 자리를 모름"); return go(0.1) }
+                click([p.x, p.y], .right); note(FocusDriver.shared.topController is PopMenu, s + " → \(Int(p.x)),\(Int(p.y))"); go(0.3)
+            }
+        // menu 이름/이름/-이름 — 떠 있는 작은 메뉴의 줄이 꼭 이것뿐이다(- = 흐림). 화면의 절반을 넘게 가려도 실패.
+        case "menu":
+            guard let m = FocusDriver.shared.topController as? PopMenu else { note(false, s + " — 메뉴 없음"); go(0.1); break }
+            let have = m.rows.map { ($0.isEnabled ? "" : "-") + $0.item.title }, want = arg.isEmpty ? have : arg.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }
+            note(have == want && m.cover < 0.5, "\(cmd) \(have.count)줄, 화면의 \(Int(m.cover * 100))%" + (have == want ? "" : " — 실제 " + have.joined(separator: "/"))); go(0.1)
+        // rfield 번호 — 떠 있는 입력 창의 칸에서 오른쪽 단추.
+        case "rfield":
+            guard let b = FocusDriver.shared.topController as? AskBox, let p = b.point(Int(arg) ?? 0) else { note(false, s + " — 입력 칸 없음"); go(0.1); break }
+            click([p.x, p.y], .right); go(0.4)
         case "dclick" where nums.count >= 2: click(nums, .left); click(nums, .left); go(0.6)
         case "drag" where nums.count >= 4:
             PointerController.shared.simulate(move: CGPoint(x: nums[0], y: nums[1])); PointerController.shared.simulate(buttons: .left)
@@ -107,6 +123,7 @@ enum Autopilot {
             let p = arg.split(separator: " ", maxSplits: 1).map(String.init)
             func fill(_ left: Int) {
                 if let ac = FocusDriver.shared.topController as? UIAlertController, let n = Int(p[0]), let t = ac.textFields, t.indices.contains(n) { t[n].text = p.count > 1 ? p[1] : ""; note(true, s); go(0.2) }
+                else if let b = FocusDriver.shared.topController as? AskBox, let n = Int(p[0]) { note(b.fill(n, p.count > 1 ? p[1] : ""), s); go(0.2) }
                 else if left > 0 { after(0.3) { fill(left - 1) } } else { note(false, s + " — 입력 칸 없음"); go(0.2) }
             }
             fill(15)
@@ -205,6 +222,7 @@ enum Autopilot {
             guard let a = ac.actions.first(where: { ($0.title ?? "").hasPrefix(name) }) else { return false }
             FocusDriver.shared.trigger(a, in: ac); return true
         }
+        if let m = top as? PopMenu, name == "취소", named(name) == nil { m.cancel(); return true }
         guard let v = named(name) else { return false }
         if let c = v as? UIControl { c.sendActions(for: .primaryActionTriggered); return true }
         if let c = v as? UITableViewCell, let t = c.enclosing(UITableView.self), let i = t.indexPath(for: c) { t.delegate?.tableView?(t, didSelectRowAt: i); return true }

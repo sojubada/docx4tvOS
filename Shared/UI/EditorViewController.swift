@@ -4,7 +4,11 @@ import UIKit
 ///
 /// 두 상태가 있다. **문서**: 방향키·리모컨·글쇠가 모두 문서로 간다. **도구**: 위 막대에서 단추를 고른다.
 /// 리모컨은 재생/멈춤, 키보드는 F10(또는 Esc)으로 오간다. 마우스는 어느 상태에서든 바로 누른다.
-class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarget, PointerContentTarget {
+class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarget, PointerContentTarget, PopAnchor {
+    /// 고치던 자리(창 좌표).
+    var popAnchor: CGRect? { nil }
+    /// 시험 운전이 마우스를 놓을 자리(창 좌표).
+    func testPoint(_ p: String) -> CGPoint? { nil }
     var ref: DocumentRef
     private(set) var bar: ToolbarView!
     private let status = UILabel(), statusRight = UILabel(), busy = UILabel()
@@ -244,7 +248,10 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     func pointerWheel(_ n: Int, at p: CGPoint) {
         if writerHas(p) { panel.writer?.flow.scroll(by: CGFloat(-n) * 60) } else if panelHas(p) { panel.wheel(n) } else { contentWheel(n, local(p)) }
     }
-    func pointerSecondary(at p: CGPoint) -> Bool { if writerHas(p) { return true }; leaveSide(); contentSecondary(local(p)); return true }
+    func pointerSecondary(at p: CGPoint) -> Bool { PopPlace.click(at: p)
+        if writerHas(p), let w = panel.writer { if !inWriter || !w.flow.isFocused { focusWriter() }; popMenu("", nil, w.flow.editItems); return true }
+        leaveSide(); contentSecondary(local(p)); return true
+    }
     var pointerSecondaryOutsideClicks: Bool { true }
     var pointerPushStep: CGFloat { contentPushStep }
     func pointerPan(_ dx: CGFloat) { contentPan(dx) }
@@ -257,6 +264,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         [Tool(id: "memoadd", icon: "ic.rv.memoadd", title: "메모 달기 (Shift+F2)", run: { [weak self] in self?.composeMemo() }),
          Tool(id: "memos", icon: "ic.rv.memos", title: "메모 보기 (F4)", isOn: { [weak self] in self?.memosShown ?? false }, run: { [weak self] in guard let self else { return }; self.memosShown ? self.showMemos(false) : self.focusMemos(true) })]
     }
+    /// 오른쪽 단추 메뉴에 넣는 메모 줄.
+    var memoRows: [MenuItem] { memoMenuItems.enumerated().map { i, m in MenuItem(m.0, icon: i == 0 ? "ic.rv.memoadd" : nil, hint: i == 0 ? "Shift+F2" : "", m.1) } }
     var memoMenuItems: [(String, () -> Void)] {
         [("메모 달기", { self.composeMemo() })] + (threads.first { $0.id == memoHere }.map { t in [("이 메모에 답글", { self.reply(t) })] } ?? [])
     }
@@ -349,7 +358,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         w.onCancel = { [weak self] in self?.cancelMemo() }
         w.onFocus = { [weak self] v in guard let self else { return }; FocusDriver.shared.settle(on: { v.window == nil ? nil : v }, in: self) }
         w.onSystem = { [weak self, weak w] old in
-            self?.ask("메모", "블루투스 키보드가 있으면 입력 칸에 바로 칠 수 있습니다.", fields: [("내용", old.replacingOccurrences(of: "\n", with: " "), false)]) { v in
+            self?.askSystem("메모", "블루투스 키보드가 있으면 입력 칸에 바로 칠 수 있습니다.", fields: [("내용", old.replacingOccurrences(of: "\n", with: " "), false)]) { v in
                 guard let self, let w, w.window != nil else { return }
                 w.replace(v[0]); self.focusWriter(button: true)
             }
@@ -549,6 +558,12 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     func testGo(_ place: String) -> Bool { false }
     func testValue(_ place: String) -> String? { nil }
 
+    /// ‘모든 기능’의 한 묶음을 작은 메뉴로.
+    func submenu(_ group: String) {
+        guard let g = commandGroups.first(where: { $0.title == group }) else { return }
+        popMenu(group, nil, g.items.map { c in MenuItem(c.title, hint: String(c.hint.prefix(24)), enabled: c.enabled, on: c.on, c.run) })
+    }
+    func runCommand(_ group: String, _ name: String) { commandGroups.first { $0.title == group }?.items.first { $0.title == name && $0.enabled }?.run() }
     func showCommands() {
         guard presentedViewController == nil else { return }
         if !keepsEditing { commitEditing() }; setTools(false)
@@ -687,7 +702,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
 
     /// 리모컨만 있을 때 글 넣기: 시스템 입력 창.
     func typeWithSystemKeyboard(_ title: String, initial: String = "", _ done: @escaping (String) -> Void) {
-        ask(title, "블루투스 키보드가 있으면 문서에 바로 칠 수 있습니다.", fields: [("내용", initial, false)]) { done($0.first ?? "") }
+        askSystem(title, "블루투스 키보드가 있으면 문서에 바로 칠 수 있습니다.", fields: [("내용", initial, false)]) { done($0.first ?? "") }
     }
 }
 

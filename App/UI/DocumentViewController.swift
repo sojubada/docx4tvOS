@@ -214,7 +214,7 @@ final class DocumentViewController: EditorViewController {
     func tableMenu() {
         guard model.inTable else { return askTable() }
         choose("표", nil, [("위에 줄 추가", { self.run("줄 추가") { try self.ed.insertRows(above: true) } }), ("아래에 줄 추가", { self.run("줄 추가") { try self.ed.insertRows(above: false) } }), ("왼쪽에 열 추가", { self.run("열 추가") { try self.ed.insertCols(left: true) } }), ("오른쪽에 열 추가", { self.run("열 추가") { try self.ed.insertCols(left: false) } }),
-                           ("이 줄 지우기", { self.run("줄 지우기") { try self.ed.deleteRows() } }), ("이 열 지우기", { self.run("열 지우기") { try self.ed.deleteCols() } }), ("칸 합치기", { self.run("칸 합치기") { try self.ed.merge() } }), ("모든 표 기능", { self.showCommands() })])
+                           ("이 줄 지우기", { self.run("줄 지우기") { try self.ed.deleteRows() } }), ("이 열 지우기", { self.run("열 지우기") { try self.ed.deleteCols() } }), ("칸 합치기", { self.run("칸 합치기") { try self.ed.merge() } }), ("표 기능 모두", { self.submenu("표") })])
     }
     func findMenu() {
         ask("찾기 · 바꾸기", "바꿀 글을 비워 두면 찾기만 합니다.", fields: [("찾을 글", lastFind, false), ("바꿀 글", "", false)], ok: "하기") { v in
@@ -289,14 +289,30 @@ final class DocumentViewController: EditorViewController {
     }
     override func contentDrag(_ p: CGPoint) { flow.pointerDrag(p) }
     override func contentWheel(_ n: Int, _ p: CGPoint) { flow.scroll(by: CGFloat(-n) * 110) }
+    /// 고른 글 위에서 누르면 선택을 지키고, 밖이면 커서를 그 자리로 옮긴다.
     override func contentSecondary(_ p: CGPoint) {
-        if !model.hasSelection { flow.pointerDown(p) }
-        var l: [(String, () -> Void)] = []
-        if model.hasSelection { l += [("복사", { self.flow.copySelection() }), ("오려 두기", act { self.flow.copySelection(); self.model.deleteBackward() })] }
-        if AppClipboard.text != nil { l.append(("붙이기", act { self.flow.pasteRich() })) }
-        l += memoMenuItems
-        if model.inTable { l.append(("표", { self.tableMenu() })) }
-        l += [("모두 고르기", act { self.model.selectAll() }), ("문단 모양", { self.pickStyle() }), ("글자 색", { self.pickColor() }), ("찾기·바꾸기", { self.findMenu() }), ("모든 기능", { self.showCommands() })]
-        choose("메뉴", nil, l)
+        if let id = flow.bubble(at: p) { memoGo(id); showMemos(true) } else if !flow.selectionContains(p) { flow.pointerDown(p) }
+        refresh(); contextMenu()
     }
+    func contextMenu() {
+        let has = model.hasSelection, can = !reading
+        var l: [MenuItem] = [
+            MenuItem("오려 두기", icon: "ic.ed.cut", hint: "Ctrl+X", enabled: has && can, act { self.flow.copySelection(); self.model.deleteBackward() }),
+            MenuItem("복사", icon: "ic.ed.copy", hint: "Ctrl+C", enabled: has) { self.flow.copySelection(); self.toast("복사했습니다") },
+            MenuItem("붙이기", icon: "ic.ed.paste", hint: "Ctrl+V", enabled: AppClipboard.text != nil && can, act { self.flow.pasteRich() }),
+            MenuItem("글만 붙이기", icon: "ic.ed.pastetext", enabled: AppClipboard.text != nil && can, act { if let t = AppClipboard.text { self.model.paste(t) } }), .line]
+        if can {
+            // 개체 옆이나 표 안이면 그 일을 먼저.
+            if model.objectHere != nil { l.append(MenuItem("개체", icon: "ic.ob.shapes", hint: "▸") { self.submenu("개체") }) }
+            if model.inTable { l.append(MenuItem("표", icon: "ic.tb.insert", hint: "▸") { self.tableMenu() }) }
+            l += [MenuItem("글꼴", icon: "ic.ch.font", hint: model.currentStyle.font ?? "") { self.runCommand("글자", "글꼴") }, MenuItem("글자 크기", icon: "ic.ch.size", hint: Self.trim(model.currentStyle.size)) { self.pickSize() },
+                  MenuItem("글자 색", icon: "ic.ch.color") { self.pickColor() }, MenuItem("문단 모양", icon: "ic.pa.alignl", hint: "▸") { self.pickStyle() }, .line,
+                  MenuItem("링크", icon: "ic.ob.link", hint: "Ctrl+K") { self.askLink() }]
+            l += memoRows
+            l.append(.line)
+        }
+        l += [MenuItem("찾기·바꾸기", icon: "ic.ed.find", hint: "Ctrl+F") { self.findMenu() }, MenuItem("모두 고르기", icon: "ic.ed.select", hint: "Ctrl+A", act { self.model.selectAll() }), MenuItem("모든 기능", icon: "ic.ap.menu", hint: "F8") { self.showCommands() }]
+        popMenu("", nil, l)
+    }
+    override var popAnchor: CGRect? { flow.caretInWindow }
 }

@@ -182,3 +182,29 @@ OLE 개체 | X | | |
 매크로 | X | | |
 추가 기능 | X | | |
 Copilot·받아쓰기 | X | | |
+
+[오른쪽 단추]
+메뉴 모양(고른 글 위) | M | 글을 고르고 그 위에서 오른쪽 단추 | 4-ops.docx | at 2:0-3; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/글만 붙이기/글꼴/글자 크기/글자 색/문단 모양/링크/메모 달기/찾기·바꾸기/모두 고르기/모든 기능
+메뉴 모양(고른 글 없음) | M | 글 위에서 오른쪽 단추 | 4-ops.docx | at 2:0-3; key ctrl+c; at 3; rmenu; menu -오려 두기/-복사/붙이기/글만 붙이기/글꼴/글자 크기/글자 색/문단 모양/링크/메모 달기/찾기·바꾸기/모두 고르기/모든 기능
+밖을 누르면 닫힘 | M | | 4-ops.docx | at 2; rmenu; expect 문단 모양; click 1700 950; absent 문단 모양; rmenu; key esc; wait 0.4; absent 문단 모양
+다른 곳에서 다시 오른쪽 단추 | M | | 4-ops.docx | at 2; rmenu; rclick 960 620; expect 문단 모양; menu
+오려 두기 → 붙이기 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 오려 두기; is 2 = 첫째 문단입니다 Hello World; at 3; rmenu; tap 붙이기; is 3 = 가나다둘째 문단 banana
+복사 → 붙이기(서식째) | M | | 4-ops.docx | at 2:0-3; key ctrl+b; rmenu; tap 복사; at 5; rmenu; tap 붙이기; is 5 = 가나다끝 문단; is 2 = 가나다 첫째 문단입니다 Hello World
+복사 → 글만 붙이기 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 복사; at 3; rmenu; tap 글만 붙이기; is 3 = 가나다둘째 문단 banana
+글꼴 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 글꼴; tap 바탕; xml document.xml 바탕
+글자 크기 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 글자 크기; field 0 20; tap 확인; xml document.xml <w:sz w:val="40"/>
+글자 색 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 글자 색; tap 색 C00000; xml document.xml C00000
+문단 모양 | M | | 4-ops.docx | at 2; rmenu; tap 문단 모양; tap 제목 1; xml document.xml <w:pStyle
+링크 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 링크; field 0 https://example.com; tap 확인; xml document.xml.rels example.com
+메모 달기 → 답글 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 메모 달기; type abc; key ctrl+enter; wait 0.8; xml comments.xml <w:comment ; at 2:0-3; rmenu; tap 이 메모에 답글; type abc; key ctrl+enter; wait 0.8; xml commentsExtended.xml paraIdParent
+찾기·바꾸기 | M | | 4-ops.docx | at 2; rmenu; tap 찾기·바꾸기; field 0 banana; field 1 mango; tap 하기; is 3 = 둘째 문단 mango
+모두 고르기 | M | | 4-ops.docx | at 2; rmenu; tap 모두 고르기; key del; is 문단 = 1
+모든 기능 | M | | 4-ops.docx | at 2; rmenu; tap 모든 기능; expect 쪽·참조; key esc
+표: 메뉴 모양 | M | 표 칸에서 오른쪽 단추 → 표 | 5-table.docx | at 표:2,1; rmenu; tap 표; menu 위에 줄 추가/아래에 줄 추가/왼쪽에 열 추가/오른쪽에 열 추가/이 줄 지우기/이 열 지우기/칸 합치기/표 기능 모두
+표: 줄 추가 | M | | 5-table.docx | at 표:2,1; rmenu; tap 표; tap 위에 줄; is 표:3,1 = 가위; at 표:3,1; rmenu; tap 표; tap 아래에 줄; is 표:5,1 = 풀
+표: 열 추가 | M | | 5-table.docx | at 표:2,1; rmenu; tap 표; tap 왼쪽에 열; is 표:2,2 = 가위; at 표:2,2; rmenu; tap 표; tap 오른쪽에 열; is 표:2,4 = 12
+표: 줄·열 지우기 | M | | 5-table.docx | at 표:2,1; rmenu; tap 표; tap 이 줄; is 표:2,1 = 풀; at 표:2,1; rmenu; tap 표; tap 이 열; is 표:2,1 = 50
+표: 칸 합치기 | M | 여러 칸을 고르고 | 5-table.docx | at 표:2,1; key shift+right shift+right shift+right; rmenu; tap 표; tap 칸 합치기; xml document.xml gridSpan
+표: 표 기능 모두 | M | | 5-table.docx | at 표:2,1; rmenu; tap 표; tap 표 기능 모두; tap 표 지우기; is 문단 = 2
+개체 | M | 그림·도형 옆에서 오른쪽 단추 → 개체 | 4-ops.docx | at 3; do 삽입/도형; tap 사각형; field 0 ; tap 확인; rmenu; tap 개체; tap 채우기 색; tap 색 FF0000; xml document.xml val="FF0000"; rmenu; tap 개체; tap 개체 지우기; noxml document.xml wps:wsp
+입력 창의 칸에서 | M | 입력 창 칸에서 오른쪽 단추 | 4-ops.docx | at 2:0-3; key ctrl+c; key ctrl+f; wait 0.6; key ctrl+a; rfield 0; tap 붙이기; tap 하기; wait 0.5; absent 없음

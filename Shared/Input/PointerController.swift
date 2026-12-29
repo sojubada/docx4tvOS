@@ -52,6 +52,11 @@ final class PointerController {
 
     private(set) var position = CGPoint(x: 960, y: 540)
     private var positioned = false
+    /// 마지막으로 단추를 누른 때와 움직인 때. 작은 창이 뜰 자리를 정하는 데 쓴다.
+    private(set) var pressedAt = 0.0
+    private var movedAt = 0.0
+    /// 지금 포인터로 움직이고 있는가(방금 움직였다).
+    var isDriving: Bool { CACurrentMediaTime() - movedAt < 0.4 }
     private var buttons: X1Buttons = []
     /// 왼쪽을 누른 순간 내용 영역이었으면 그 화면. 뗄 때까지 끌기를 그 화면에 보낸다.
     private weak var dragTarget: PointerContentTarget?
@@ -151,6 +156,7 @@ final class PointerController {
 
     private func move(by delta: CGPoint) {
         guard let window = FocusDriver.shared.keyWindow else { return }
+        if delta != .zero { movedAt = CACurrentMediaTime() }
         if !positioned {
             // 처음에는 포커스된 것 위에서 시작한다 — 눈이 이미 있는 곳이다.
             if let f = FocusDriver.shared.focusedView, f.window === window {
@@ -215,6 +221,7 @@ final class PointerController {
         let pressed = now.subtracting(buttons)
         let released = buttons.subtracting(now)
         buttons = now
+        if !pressed.isEmpty { pressedAt = CACurrentMediaTime() }
 
         guard let window = FocusDriver.shared.keyWindow else { return }
         drawCursor(in: window)

@@ -110,6 +110,7 @@ final class FlowView: UIView {
         caret.frame = CGRect(x: p.x - 1.5, y: p.y + c.height * zoom * 0.06, width: 3.5, height: c.height * zoom * 0.88)
         CATransaction.commit()
     }
+    var caretFrame: CGRect { caret.frame }
     var pageText: String { "\(layout.page(atY: (offset.y + bounds.height * 0.4) / zoom) + 1) / \(layout.pages.count)쪽" }
 
     // MARK: 그리기
@@ -239,6 +240,12 @@ final class FlowView: UIView {
         }
         placeCaret(); setNeedsDisplay(); onMove?()
     }
+    /// 고른 글 위인가(오른쪽 단추를 눌러도 선택을 지키려고).
+    func selectionContains(_ p: CGPoint) -> Bool {
+        guard model.hasSelection, let at = layout.position(at: toDoc(p)) else { return false }
+        let (a, b) = Pos.less(model.anchor, model.focus) ? (model.anchor, model.focus) : (model.focus, model.anchor)
+        return !Pos.less(at, a) && !Pos.less(b, at)
+    }
     func pointerDrag(_ p: CGPoint) {
         guard lastDown.count == 1, let pos = layout.position(at: toDoc(p)), pos != model.focus else { return }
         model.moveTo(pos, extend: true)
@@ -309,6 +316,19 @@ final class FlowView: UIView {
     func pasteRich() {
         if let r = AppClipboard.rich(for: model) { model.paste(fragment: r) } else if let t = AppClipboard.text { model.paste(t) }
     }
+}
+
+extension FlowView {
+    /// 글 칸의 오른쪽 단추 메뉴(메모·입력 창·글상자가 같이 쓴다).
+    var editItems: [MenuItem] {
+        let has = model.hasSelection
+        return [MenuItem("오려 두기", icon: "ic.ed.cut", hint: "Ctrl+X", enabled: has) { self.copySelection(); self.model.deleteBackward() },
+                MenuItem("복사", icon: "ic.ed.copy", hint: "Ctrl+C", enabled: has) { self.copySelection() },
+                MenuItem("붙이기", icon: "ic.ed.paste", hint: "Ctrl+V", enabled: AppClipboard.text != nil) { self.pasteRich() },
+                MenuItem("모두 고르기", icon: "ic.ed.select", hint: "Ctrl+A") { self.model.selectAll(); self.setNeedsDisplay(); self.onMove?() }]
+    }
+    /// 커서 자리(창 좌표). 키보드로 연 메뉴가 그 아래에 뜬다.
+    var caretInWindow: CGRect? { window == nil || caretFrame.isEmpty ? nil : convert(caretFrame, to: nil) }
 }
 
 /// 숫자판까지 포함한 키 → 글자.

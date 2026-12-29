@@ -17,32 +17,36 @@ final class CommandSheet: UIViewController, KeyCommandTarget, PointerContentTarg
     private var tabs: [RowButton] = [], cells: [RowButton] = []
     private static var last: [String: Int] = [:]
     private var now = 0
+    private static let tall: CGFloat = 540
 
     init(_ g: [CommandGroup]) { groups = g; super.init(nibName: nil, bundle: nil); modalPresentationStyle = .overFullScreen; modalTransitionStyle = .crossDissolve }
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        view.backgroundColor = .clear
         box.backgroundColor = Theme.shell; box.layer.cornerRadius = max(12, Theme.radius); box.layer.borderWidth = 2; box.layer.borderColor = Theme.accent.withAlphaComponent(0.5).cgColor
-        left.axis = .vertical; left.spacing = 8
+        left.axis = .vertical; left.spacing = 5
         grid.axis = .vertical; grid.spacing = 9
         scroll.clipsToBounds = true
         for v in [box, left, scroll] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false }
         grid.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(box); box.addSubview(left); box.addSubview(scroll); scroll.addSubview(grid)
+        // 고치던 자리를 가리지 않는 쪽(위나 아래)에 낮게 붙인다.
+        let high = (((presentingViewController as? UINavigationController)?.topViewController ?? presentingViewController) as? PopAnchor)?.popAnchor.map { $0.midY > view.bounds.height * 0.5 } ?? false
+        box.layer.shadowColor = UIColor.black.cgColor; box.layer.shadowOpacity = 0.55; box.layer.shadowRadius = 18
         NSLayoutConstraint.activate([
-            box.centerXAnchor.constraint(equalTo: view.centerXAnchor), box.centerYAnchor.constraint(equalTo: view.centerYAnchor), box.widthAnchor.constraint(equalToConstant: 1720), box.heightAnchor.constraint(equalToConstant: 900),
-            left.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 28), left.topAnchor.constraint(equalTo: box.topAnchor, constant: 28), left.widthAnchor.constraint(equalToConstant: 330),
+            box.centerXAnchor.constraint(equalTo: view.centerXAnchor), high ? box.topAnchor.constraint(equalTo: view.topAnchor, constant: 24) : box.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -20), box.widthAnchor.constraint(equalToConstant: 1400), box.heightAnchor.constraint(equalToConstant: Self.tall),
+            left.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 20), left.topAnchor.constraint(equalTo: box.topAnchor, constant: 18), left.widthAnchor.constraint(equalToConstant: 290),
             scroll.leadingAnchor.constraint(equalTo: left.trailingAnchor, constant: 26), scroll.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -28), scroll.topAnchor.constraint(equalTo: box.topAnchor, constant: 20), scroll.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -20),
             grid.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 12), grid.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -12),
             grid.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 8), grid.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -8),
             grid.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -24),
         ])
-        let h = min(64, (840 / CGFloat(max(1, groups.count)) - 8).rounded(.down))
+        let h = min(56, ((Self.tall - 36) / CGFloat(max(1, groups.count)) - 5).rounded(.down))
         tabs = groups.enumerated().map { i, g in
             let r = RowButton(icon: g.icon, title: g.title, height: h) { [weak self] in self?.show(i); self?.enter() }
-            r.titleLabel.font = Theme.font(27, .heavy); left.addArrangedSubview(r); return r
+            r.titleLabel.font = Theme.font(23, .heavy); left.addArrangedSubview(r); return r
         }
         show(min(Self.last[AppProfile.current.name] ?? 0, groups.count - 1), force: true)
         DiagLog.info(.ui, "screen enter", detail: "screen=commands groups=\(groups.count) items=\(groups.reduce(0) { $0 + $1.items.count })")
@@ -54,8 +58,8 @@ final class CommandSheet: UIViewController, KeyCommandTarget, PointerContentTarg
         now = i; Self.last[AppProfile.current.name] = i
         grid.arrangedSubviews.forEach { $0.removeFromSuperview() }
         cells = groups[i].items.map { c in
-            let r = RowButton(icon: c.on ? "ic.ap.check" : "ic.ap.dot", title: c.title, detail: c.hint, height: 60) { [weak self] in self?.dismiss(animated: false) { c.run() } }
-            r.titleLabel.font = Theme.font(25, .bold); r.detailLabel.font = Theme.font(19, .medium)
+            let r = RowButton(icon: c.on ? "ic.ap.check" : "ic.ap.dot", title: c.title, detail: c.hint, height: 52) { [weak self] in self?.dismiss(animated: false) { c.run() } }
+            r.titleLabel.font = Theme.font(23, .bold); r.detailLabel.font = Theme.font(17, .medium)
             r.isEnabled = c.enabled; r.alpha = c.enabled ? 1 : 0.4
             return r
         }
@@ -72,7 +76,7 @@ final class CommandSheet: UIViewController, KeyCommandTarget, PointerContentTarg
         super.didUpdateFocus(in: context, with: coordinator)
         guard let v = context.nextFocusedView as? RowButton else { return }
         if let i = tabs.firstIndex(where: { $0 === v }) { show(i) }
-        else if cells.contains(where: { $0 === v }) { scroll.scrollRectToVisible(v.convert(v.bounds, to: scroll).insetBy(dx: 0, dy: -90), animated: true) }
+        else if cells.contains(where: { $0 === v }) { scroll.scrollRectToVisible(v.convert(v.bounds, to: scroll).insetBy(dx: 0, dy: -60), animated: true) }
     }
     func handleKey(code: Int, modifiers m: UIKeyModifierFlags) -> Bool {
         if code == HIDKey.escape || code == HIDKey.f8 { dismiss(animated: false); return true }
@@ -95,7 +99,7 @@ final class CommandSheet: UIViewController, KeyCommandTarget, PointerContentTarg
 }
 
 /// 색 고르기 — 색 판에서 고르거나 여섯 자리로 적는다.
-final class SwatchSheet: UIViewController, KeyCommandTarget {
+final class SwatchSheet: UIViewController, KeyCommandTarget, PointerContentTarget {
     private final class Swatch: UIControl {
         let color: UInt32
         init(_ c: UInt32, _ f: @escaping () -> Void) {
@@ -113,21 +117,28 @@ final class SwatchSheet: UIViewController, KeyCommandTarget {
             transform = isFocused ? CGAffineTransform(scaleX: 1.15, y: 1.15) : .identity; if isFocused { superview?.bringSubviewToFront(self) }
         }
     }
-    private let name: String, none: String?, done: (UInt32?) -> Void
+    private let name: String, none: String?, done: (UInt32?) -> Void, place: PopPlace, box = UIStackView()
     private static var recent: [UInt32] = []
-    init(_ name: String, none: String?, _ done: @escaping (UInt32?) -> Void) { self.name = name; self.none = none; self.done = done; super.init(nibName: nil, bundle: nil); modalPresentationStyle = .overFullScreen; modalTransitionStyle = .crossDissolve }
+    init(_ name: String, none: String?, place: PopPlace, _ done: @escaping (UInt32?) -> Void) { self.place = place; self.name = name; self.none = none; self.done = done; super.init(nibName: nil, bundle: nil); modalPresentationStyle = .overFullScreen; modalTransitionStyle = .crossDissolve }
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }
     private func pick(_ c: UInt32?) {
         if let c { Self.recent = Array(([c] + Self.recent.filter { $0 != c }).prefix(10)) }
-        dismiss(animated: false) { self.done(c) }
+        PopPlace.remember(place); dismiss(animated: false) { self.done(c) }
     }
+    // 밖을 누르면 고르지 않고 닫는다.
+    func pointerContentContains(_ p: CGPoint) -> Bool { presentedViewController == nil && !box.frame.contains(view.convert(p, from: nil)) }
+    func pointerDown(at p: CGPoint) { dismiss(animated: false) }
+    func pointerDrag(to p: CGPoint) {}
+    func pointerUp(at p: CGPoint) {}
+    func pointerWheel(_ n: Int, at p: CGPoint) {}
+    func pointerSecondary(at p: CGPoint) -> Bool { dismiss(animated: false); return true }
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor.black.withAlphaComponent(0.45)
-        let box = UIStackView(), title = UILabel()
-        box.axis = .vertical; box.spacing = 14; box.isLayoutMarginsRelativeArrangement = true; box.layoutMargins = UIEdgeInsets(top: 28, left: 40, bottom: 32, right: 40)
+        view.backgroundColor = .clear
+        let title = UILabel()
+        box.axis = .vertical; box.spacing = 9; box.isLayoutMarginsRelativeArrangement = true; box.layoutMargins = UIEdgeInsets(top: 16, left: 22, bottom: 18, right: 22)
         box.backgroundColor = Theme.shell; box.layer.cornerRadius = max(12, Theme.radius); box.translatesAutoresizingMaskIntoConstraints = false
-        title.text = name; title.font = Theme.font(32, .heavy); title.textColor = Theme.text
+        title.text = name; title.font = Theme.font(24, .heavy); title.textColor = Theme.text
         box.addArrangedSubview(title)
         view.addSubview(box)
         // 오피스 색 판: 바탕 10색과, 밝게 셋·어둡게 둘.
@@ -138,27 +149,30 @@ final class SwatchSheet: UIViewController, KeyCommandTarget {
         rows.append([0xC00000, 0xFF0000, 0xFFC000, 0xFFFF00, 0x92D050, 0x00B050, 0x00B0F0, 0x0070C0, 0x002060, 0x7030A0])
         if !Self.recent.isEmpty { rows.append(Self.recent) }
         for r in rows {
-            let s = UIStackView(); s.axis = .horizontal; s.spacing = 14
-            for c in r { let w = Swatch(c) { [weak self] in self?.pick(c) }; w.widthAnchor.constraint(equalToConstant: 92).isActive = true; w.heightAnchor.constraint(equalToConstant: 54).isActive = true; s.addArrangedSubview(w) }
+            let s = UIStackView(); s.axis = .horizontal; s.spacing = 9
+            for c in r { let w = Swatch(c) { [weak self] in self?.pick(c) }; w.widthAnchor.constraint(equalToConstant: 60).isActive = true; w.heightAnchor.constraint(equalToConstant: 38).isActive = true; s.addArrangedSubview(w) }
             if r.count < 10 { s.addArrangedSubview(UIView()) }
             box.addArrangedSubview(s)
         }
-        let foot = UIStackView(); foot.axis = .horizontal; foot.spacing = 14; foot.distribution = .fillEqually
-        if let none { foot.addArrangedSubview(RowButton(icon: "ic.fl.close", title: none, height: 60) { [weak self] in self?.pick(nil) }) }
-        foot.addArrangedSubview(RowButton(icon: "ic.ch.color", title: "색 번호 적기", height: 60) { [weak self] in
+        let foot = UIStackView(); foot.axis = .horizontal; foot.spacing = 10; foot.distribution = .fillEqually
+        if let none { foot.addArrangedSubview(RowButton(icon: "ic.fl.close", title: none, height: 50) { [weak self] in self?.pick(nil) }) }
+        foot.addArrangedSubview(RowButton(icon: "ic.ch.color", title: "색 번호 적기", height: 50) { [weak self] in
             self?.ask("색 번호", "여섯 자리(RRGGBB). 예: 1F5FBF", fields: [("1F5FBF", "", false)]) { v in
                 let t = v[0].trimmingCharacters(in: CharacterSet(charactersIn: "# "))
                 if t.count == 6, let c = UInt32(t, radix: 16) { self?.pick(c) } else { self?.message("여섯 자리로 적어 주십시오", "숫자 0~9 와 글자 A~F 만 씁니다.") }
             }
         })
         box.addArrangedSubview(foot)
-        NSLayoutConstraint.activate([box.centerXAnchor.constraint(equalTo: view.centerXAnchor), box.centerYAnchor.constraint(equalTo: view.centerYAnchor)])
+        for v in foot.arrangedSubviews { if let b = v as? RowButton { b.titleLabel.font = Theme.font(21, .bold) } }
+        box.layer.borderWidth = 2; box.layer.borderColor = Theme.accent.withAlphaComponent(0.65).cgColor; box.layer.shadowColor = UIColor.black.cgColor; box.layer.shadowOpacity = 0.55; box.layer.shadowRadius = 18
+        let r = place.frame(box.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize), in: view.bounds)
+        NSLayoutConstraint.activate([box.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: r.minX), box.topAnchor.constraint(equalTo: view.topAnchor, constant: r.minY)])
     }
     func handleKey(code: Int, modifiers m: UIKeyModifierFlags) -> Bool { if code == HIDKey.escape { dismiss(animated: false); return true }; return false }
 }
 
 extension UIViewController {
-    func pickTint(_ title: String, none: String?, _ done: @escaping (UInt32?) -> Void) { FocusDriver.shared.presenter(for: self).present(SwatchSheet(title, none: none, done), animated: false) }
+    func pickTint(_ title: String, none: String?, _ done: @escaping (UInt32?) -> Void) { FocusDriver.shared.presenter(for: self).present(SwatchSheet(title, none: none, place: PopPlace.now(for: self), done), animated: false) }
     func pickFont(_ now: String, _ done: @escaping (String) -> Void) {
         let l = ["맑은 고딕", "바탕", "돋움", "굴림", "궁서", "나눔고딕", "나눔명조", "함초롬바탕", "함초롬돋움", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Verdana", "Courier New"]
         choose("글꼴", now.isEmpty ? nil : "지금: \(now)\n애플TV 에 없는 글꼴은 비슷한 글꼴로 보이고, 파일에는 고른 이름이 적힙니다.", l.map { n in ((n == now ? "✓ " : "") + n, { done(n) }) } + [("이름 적기", { self.ask("글꼴 이름", fields: [("글꼴", now, false)]) { v in let t = v[0].trimmingCharacters(in: .whitespaces); if !t.isEmpty { done(t) } } })])

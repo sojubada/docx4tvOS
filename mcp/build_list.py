@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "office4tvos-features.xlsx")
 HEAD = ["번호", "묶음", "기능", "구현", "앱에서 하는 법", "시험 문서", "시험 명령", "시뮬레이터", "기기(애플TV)", "시험한 때", "걸린 초", "결과 메모"]
 WIDTH = [9, 13, 30, 8, 42, 14, 60, 12, 14, 18, 9, 60]
-STATE = {"O": "됨", "P": "일부", "N": "없음", "X": "범위 밖"}
+STATE = {"O": "됨", "P": "일부", "N": "없음", "X": "범위 밖", "M": "메뉴"}
 FONT = "맑은 고딕"
 
 def rows(path):
@@ -36,10 +36,10 @@ def main():
                 if r[2]: old[(ws.title, r[1], r[2])] = (r[3], r[6], list(r[7:12]))
     wb = Workbook(); top = wb.active; top.title = "요약"
     line = Border(bottom=Side("thin", color="D9D9D9")); names = []
-    for app in ("docx", "xlsx", "pptx"):
+    for app in ("docx", "xlsx", "pptx", "hwp"):
         p = os.path.join(HERE, "features", app + ".txt")
         if not os.path.exists(p): continue
-        ws = wb.create_sheet(app + "4tvOS"); names.append(ws.title); ws.append(HEAD)
+        ws = wb.create_sheet(("HWP" if app == "hwp" else app) + "4tvOS"); names.append(ws.title); ws.append(HEAD)
         for r in rows(p):
             o = old.get((ws.title, r[1], r[2]))
             keep = o[2] if o and (o[1] or "").strip() == r[6].strip() else [None] * 5      # 시험 방법이 바뀌었으면 옛 결과는 버린다
@@ -55,19 +55,19 @@ def main():
                 if c.column in (3, 5, 7, 12): c.data_type = "s" if c.value else c.data_type
         ws.freeze_panes = "D2"; ws.auto_filter.ref = f"A1:L{last}"
         def rule(rng, t, bg, fg): ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=[f'"{t}"'], fill=PatternFill("solid", bgColor=bg), font=Font(color=fg)))
-        for t, bg, fg in (("됨", "E2EFDA", "375623"), ("일부", "FFF2CC", "7F6000"), ("없음", "F8CBAD", "843C0C"), ("범위 밖", "EDEDED", "7F7F7F")): rule(f"D2:D{last}", t, bg, fg)
+        for t, bg, fg in (("됨", "E2EFDA", "375623"), ("일부", "FFF2CC", "7F6000"), ("없음", "F8CBAD", "843C0C"), ("범위 밖", "EDEDED", "7F7F7F"), ("메뉴", "DDEBF7", "1F4E79")): rule(f"D2:D{last}", t, bg, fg)
         for t, bg, fg in (("통과", "C6EFCE", "006100"), ("실패", "FFC7CE", "9C0006")): rule(f"H2:I{last}", t, bg, fg)
         dv = DataValidation(type="list", formula1='"통과,실패,건너뜀"', allow_blank=True); dv.add(f"H2:I{last}"); ws.add_data_validation(dv)
         ws.page_setup.orientation = "landscape"; ws.page_setup.paperSize = 9; ws.page_setup.fitToHeight = 0; ws.sheet_properties.pageSetUpPr.fitToPage = True; ws.print_title_rows = "1:1"
-    top["A1"] = "애플TV 문서 편집기 3종 — 기능과 시험 결과"; top["A1"].font = Font(name=FONT, size=16, bold=True)
-    top["A2"] = "구현률 = 됨 ÷ (됨 + 일부 + 없음). ‘범위 밖’은 애플TV 에서 할 수 없는 것이라 뺍니다. 시험 명령이 빈 줄은 손으로 볼 것입니다."; top["A2"].font = Font(name=FONT, size=10, color="595959")
+    top["A1"] = "애플TV 문서 편집기 — 기능과 시험 결과"; top["A1"].font = Font(name=FONT, size=16, bold=True)
+    top["A2"] = "구현률 = 됨 ÷ (됨 + 일부 + 없음). ‘범위 밖’은 애플TV 에서 할 수 없는 것이라 뺍니다. 시험 명령이 빈 줄은 손으로 볼 것입니다. ‘메뉴’는 마우스 오른쪽 단추 시험이라 구현률에 세지 않습니다."; top["A2"].font = Font(name=FONT, size=10, color="595959")
     head = ["앱", "됨", "일부", "없음", "범위 밖", "구현률", "자동 시험 있음", "시뮬레이터 통과", "시뮬레이터 실패", "기기 통과", "기기 실패"]
     for i, h in enumerate(head): top.cell(4, i + 1, h)
     for k, n in enumerate(names, 5):
         q = f"'{n}'!"; top.cell(k, 1, n)
         for i, t in enumerate(("됨", "일부", "없음", "범위 밖")): top.cell(k, i + 2, f'=COUNTIF({q}D:D,"{t}")')
-        top.cell(k, 6, f"=B{k}/SUM(B{k}:D{k})").number_format = "0.0%"
-        top.cell(k, 7, f'=COUNTIFS({q}D:D,"됨",{q}G:G,"?*")+COUNTIFS({q}D:D,"일부",{q}G:G,"?*")')
+        top.cell(k, 6, f'=IFERROR(B{k}/SUM(B{k}:D{k}),"-")').number_format = "0.0%"
+        top.cell(k, 7, f'=COUNTIF({q}G:G,"?*")-1')
         for i, (c, t) in enumerate((("H", "통과"), ("H", "실패"), ("I", "통과"), ("I", "실패"))): top.cell(k, i + 8, f'=COUNTIF({q}{c}:{c},"{t}")')
     e = 4 + len(names); k = e + 1; top.cell(k, 1, "합계")
     for i in (2, 3, 4, 5, 7, 8, 9, 10, 11): c = chr(64 + i); top.cell(k, i, f"=SUM({c}5:{c}{e})")
