@@ -91,7 +91,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         stage.clipsToBounds = true
         let foot = UIView(); foot.backgroundColor = Theme.shell
         for l in [status, statusRight] { l.font = Theme.font(20, .semibold); l.textColor = Theme.dim; l.lineBreakMode = .byTruncatingTail }
-        busy.font = Theme.font(30, .bold); busy.textColor = Theme.ink; busy.backgroundColor = .white; busy.textAlignment = .center
+        busy.font = Theme.font(27, .bold); busy.textColor = Theme.text; busy.backgroundColor = Theme.shell; busy.layer.borderWidth = 2; busy.layer.borderColor = Theme.accent.cgColor; busy.textAlignment = .center
         busy.layer.cornerRadius = 12; busy.layer.masksToBounds = true; busy.isHidden = true
         panel = MemoPanel { [weak self] in self?.composeMemo() }
         panel.isHidden = true
@@ -559,9 +559,10 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     func testValue(_ place: String) -> String? { nil }
 
     /// ‘모든 기능’의 한 묶음을 작은 메뉴로.
-    func submenu(_ group: String) {
+    /// usable = 지금 쓸 수 있는 것만(표 위에서 차트 기능까지 흐리게 늘어놓지 않는다).
+    func submenu(_ group: String, usable: Bool = false) {
         guard let g = commandGroups.first(where: { $0.title == group }) else { return }
-        popMenu(group, nil, g.items.map { c in MenuItem(c.title, hint: String(c.hint.prefix(24)), enabled: c.enabled, on: c.on, c.run) })
+        popMenu(group, nil, g.items.filter { !usable || $0.enabled }.map { c in MenuItem(c.title, hint: String(c.hint.prefix(24)), enabled: c.enabled, on: c.on, c.run) })
     }
     func runCommand(_ group: String, _ name: String) { commandGroups.first { $0.title == group }?.items.first { $0.title == name && $0.enabled }?.run() }
     func showCommands() {
