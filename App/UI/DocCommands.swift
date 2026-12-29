@@ -51,8 +51,11 @@ extension DocumentViewController {
             Command("가나다순 정렬") { self.choose("고른 문단을 정렬", nil, [("오름차순", { self.run("정렬") { try self.ed.sortParas(desc: false) } }), ("내림차순", { self.run("정렬") { try self.ed.sortParas(desc: true) } })]) }, Command("편집 기호 보기", on: ParaLayout.showsMarks) { ParaLayout.showsMarks.toggle(); self.flow.relayout() },
             Command("문단 서식 지우기") { self.pa("문단 서식 지우기", self.setP { $0.clear = true }) },
         ]))
-        let style = CommandGroup(title: "스타일", icon: "ic.st.list", items: file.dialect.paragraphStyles.prefix(40).map { st in Command(st.name, on: st.id == p.styleID) { self.pa("스타일", ParaPatch(styleID: .some(st.id))) } }
-            + [Command("이 모양으로 새 스타일") { self.ask("새 스타일", "커서가 있는 문단의 모양을 이름 붙여 둡니다.", fields: [("이름", "", false)]) { v in self.run("새 스타일") { try self.ed.makeStyle(v[0].trimmingCharacters(in: .whitespaces)) } } }, Command("이 스타일을 지금 모양으로 고치기") { self.run("스타일 고치기") { try self.ed.updateStyle() } }])
+        // 워드 문서에는 스타일이 수십 개 들어 있다. 자주 쓰는 앞의 일곱(본문·제목)만 늘어놓고 나머지는 한 줄 뒤에 둔다.
+        let styles = file.dialect.paragraphStyles
+        let allStyles = Command("스타일 모두 보기", enabled: styles.count > 7, hint: "\(styles.count)개") { self.choose("스타일", nil, styles.map { st in ((st.id == p.styleID ? "✓ " : "") + st.name, { self.pa("스타일", ParaPatch(styleID: .some(st.id))) }) }) }
+        let style = CommandGroup(title: "스타일", icon: "ic.st.list", items: styles.prefix(7).map { st in Command(st.name, on: st.id == p.styleID) { self.pa("스타일", ParaPatch(styleID: .some(st.id))) } }
+            + [allStyles, Command("이 모양으로 새 스타일") { self.ask("새 스타일", "커서가 있는 문단의 모양을 이름 붙여 둡니다.", fields: [("이름", "", false)]) { v in self.run("새 스타일") { try self.ed.makeStyle(v[0].trimmingCharacters(in: .whitespaces)) } } }, Command("이 스타일을 지금 모양으로 고치기") { self.run("스타일 고치기") { try self.ed.updateStyle() } }])
         let ins = CommandGroup(title: "삽입", icon: "ic.ct.insert", items: [Command]([
             Command("그림") { self.pickPicture { d, e, z, n in self.run("그림 넣기") { try self.ed.addPicture(d, ext: e, name: n, w: Double(z.width), h: Double(z.height)) } } }, Command("표") { self.askTable() },
             Command("도형") { self.pickShape() }, Command("글상자") { self.ask("글상자", fields: [("글", "", false)]) { v in self.run("글상자") { self.ed.addShape("textBox", v[0], w: 200, h: 60) } } },

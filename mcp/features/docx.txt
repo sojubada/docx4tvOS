@@ -60,7 +60,7 @@ PDF 내보내기 | O | F8 파일 → PDF 로 내보내기 | 4-ops.docx | do 파�
 번호 매기기 | O | 도구 막대 | 4-ops.docx | at 2; do 문단/번호 모양; tap 1. 2. 3.; xml numbering.xml decimal
 들여쓰기 늘리기·줄이기 | O | 도구 막대 | 4-ops.docx | at 2; do 문단/단계 내리기; xml document.xml w:left="400"
 다단계 목록 | O | F8 문단 → 다단계 번호 | 4-ops.docx | at 2-3; do 문단/다단계 번호; xml numbering.xml %1.%2
-스타일 적용 | O | 도구 막대 → 문단 모양 · F8 스타일 | 4-ops.docx | at 2; do 스타일/제목 1; xml document.xml <w:pStyle
+스타일 적용 | O | 도구 막대 → 문단 모양 · F8 스타일 | 4-ops.docx | at 2; do 스타일/제목 1; xml document.xml <w:pStyle; at 3; do 스타일/스타일 모두; tap 인용; xml document.xml Quote
 균등 분할 | O | F8 문단 | 4-ops.docx | at 2; do 문단/균등 분할; xml document.xml distribute
 글머리 모양 고르기 | O | F8 문단 | 4-ops.docx | at 2; do 문단/글머리 모양; tap ✓; xml numbering.xml ✓
 번호 모양 고르기 | O | F8 문단 | 4-ops.docx | at 2; do 문단/번호 모양; tap 가. 나.; xml numbering.xml ganada
