@@ -8,6 +8,7 @@ at 글:Hello
 key f8
 until PDF 로
 shot 01-commands
+tap 글자
 shot 02-font
 tap 취소선
 wait 0.6

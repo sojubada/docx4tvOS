@@ -199,7 +199,7 @@ Copilot·받아쓰기 | X | | |
 메모 달기 → 답글 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 메모 달기; type abc; key ctrl+enter; wait 0.8; xml comments.xml <w:comment ; wait 0.4; shot 우클릭-메모_달기_답글; at 2:0-3; rmenu; tap 이 메모에 답글; type abc; key ctrl+enter; wait 0.8; xml commentsExtended.xml paraIdParent
 찾기·바꾸기 | M | | 4-ops.docx | at 2; rmenu; tap 찾기·바꾸기; wait 0.4; shot 우클릭-찾기·바꾸기; field 0 banana; field 1 mango; tap 하기; is 3 = 둘째 문단 mango
 모두 고르기 | M | | 4-ops.docx | at 2; rmenu; tap 모두 고르기; key del; is 문단 = 1
-모든 기능 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 모든 기능; expect 쪽·참조; wait 0.4; shot 우클릭-모든_기능; tap 취소선; xml document.xml <w:strike/>; key f8; wait 0.5; key down up enter; noxml document.xml <w:strike/>; key f8; wait 0.5; key tab right; shot 모든기능-키보드; key esc
+모든 기능 | M | | 4-ops.docx | at 2:0-3; rmenu; tap 모든 기능; expect 쪽·참조; wait 0.4; shot 모든기능-1막대; absent 문서 검사; tap 파일; expect 문서 검사; shot 모든기능-2파일; tap 글자; absent 문서 검사; wait 0.4; shot 모든기능-3글자; tap 취소선; xml document.xml <w:strike/>; key f8; wait 0.6; key right right enter; wait 0.6; key right; wait 0.6; key down down; wait 0.3; shot 모든기능-4키보드; key enter; xml document.xml w:val="right"; key f8; wait 0.6; key enter; wait 0.6; key esc; wait 0.6; absent 문서 검사; expect 쪽·참조; key esc; wait 0.4; absent 쪽·참조
 표: 메뉴 모양 | M | 표 칸에서 오른쪽 단추 → 표 | 5-table.docx | at 표:2,1; rmenu; tap 표; menu 위에 줄 추가/아래에 줄 추가/왼쪽에 열 추가/오른쪽에 열 추가/이 줄 지우기/이 열 지우기/칸 합치기/표 기능 모두; shot 우클릭-표_메뉴_모양
 표: 줄 추가 | M | | 5-table.docx | at 표:2,1; rmenu; tap 표; tap 위에 줄; is 표:3,1 = 가위; at 표:3,1; rmenu; tap 표; tap 아래에 줄; is 표:5,1 = 풀
 표: 열 추가 | M | | 5-table.docx | at 표:2,1; rmenu; tap 표; tap 왼쪽에 열; is 표:2,2 = 가위; at 표:2,2; rmenu; tap 표; tap 오른쪽에 열; is 표:2,4 = 12

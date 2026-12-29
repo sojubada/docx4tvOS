@@ -191,7 +191,7 @@ Copilot | X | | |
 묶기·묶음 풀기 | M | | 4-ops.pptx | at 2; do 편집/모두 고르기; rmenu; tap 묶기; is 개체 = 1; rmenu; tap 묶음 풀기; is 개체 = 4
 그림: 자르기 | M | 그림 위에서 | 4-ops.pptx | at 2/4; rmenu; tap 그림 자르기; field 0 25; tap 확인; xml slides/slide2.xml srcRect
 메모 달기 → 답글 | M | | 4-ops.pptx | at 2/1; rmenu; tap 메모 달기; type abc; key ctrl+enter; wait 0.8; wait 0.3; xml comments/ <p:cm ; wait 0.4; shot 우클릭-메모_달기_답글; at 2/1; rmenu; tap 이 메모에 답글; type abc; key ctrl+enter; wait 0.8; xml comments/ threadingInfo
-모든 기능 | M | | 4-ops.pptx | at 2/1; rmenu; tap 모든 기능; expect 슬라이드 쇼; wait 0.4; shot 우클릭-모든_기능; tap 맨 앞으로; is 2/4 = 가; at 2/1; key f8; wait 0.5; key down up enter; is 2/4 = 나
+모든 기능 | M | | 4-ops.pptx | at 2/1; rmenu; tap 모든 기능; expect 슬라이드 쇼; wait 0.4; tap 개체; wait 0.4; shot 모든기능-개체; tap 맨 앞으로; is 2/4 = 가; key f8; wait 0.6; click 1500 900; wait 0.4; absent 슬라이드 쇼
 표 | M | 표 위에서 오른쪽 단추 → 표 | 4-ops.pptx | at 3/2; at 칸:2,1; rmenu; tap 표; menu; wait 0.4; shot 우클릭-표; tap 아래에 줄; is 칸:4,1 = 풀
 차트 | M | 차트 위에서 오른쪽 단추 → 차트 | 4-ops.pptx | at 3/3; rmenu; tap 차트; tap 차트 종류; tap 꺾은선; xml charts/ lineChart
 글상자 안: 메뉴 모양 | M | 글을 고치다가 오른쪽 단추 | 4-ops.pptx | at 1/2; key enter; key ctrl+a; key ctrl+c; rmenu; menu 오려 두기/복사/붙이기/모두 고르기/글꼴/글자 크기/글자 색/글머리·번호·줄 간격/모든 기능; shot 우클릭-글상자_안_메뉴_모양
