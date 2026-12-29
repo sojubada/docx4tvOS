@@ -568,7 +568,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     func showCommands() {
         guard presentedViewController == nil else { return }
         if !keepsEditing { commitEditing() }; setTools(false)
-        present(CommandSheet(commandGroups), animated: false)
+        present(AllMenu(commandGroups), animated: false)
     }
     private var fileGroup: CommandGroup {
         var l = [Command("저장", hint: "⌘/Ctrl+S") { self.save() }, Command("다른 이름·다른 곳에 저장", hint: "⇧⌘/Ctrl+S") { self.chooseSave() }, Command("인쇄", hint: "⌘/Ctrl+P") { self.printDocument() },
