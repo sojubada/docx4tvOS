@@ -6,7 +6,7 @@ until 가나다 첫째
 wait 1
 at 글:Hello
 key f8
-until PDF 로
+until 쪽·참조
 shot 01-commands
 tap 글자
 shot 02-font
