@@ -77,7 +77,7 @@ for sc in sorted(glob.glob("Tests/sim/*.txt")):
     if not done:
         sim("io", U, "screenshot", "--type=jpeg", f"{OUT}/{name}-STUCK.jpg", check=False); add(False, f"[{name}] 완주", "중간에 멈추거나 꺼짐")
 # 기능 목록의 시험: 앱의 ‘기능 시험 연결’에 MCP 서버의 코드로 붙어 하나씩 돌린다(기기에서 하는 것과 같은 길).
-if (len(sys.argv) <= 4 or re.search(sys.argv[4], "features")) and os.path.exists(f"mcp/features/{ext}.txt"):
+if (len(sys.argv) <= 4 or not sys.argv[4] or "features" in sys.argv[4]) and os.path.exists(f"mcp/features/{ext}.txt"):
     sim("terminate", U, bid, check=False); time.sleep(3)
     sim("launch", U, bid, "-keyboard.setupOffered", "YES", "-testport", "123456"); time.sleep(6)
     os.makedirs(f"{OUT}/mcp", exist_ok=True); book = f"{OUT}/mcp/features.xlsx"
@@ -106,7 +106,8 @@ time.sleep(3)
 crash = [f for f in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/**/*.ips"), recursive=True) if os.path.getmtime(f) >= t0 and os.path.basename(f).startswith(exe)]
 for f in crash: shutil.copy(f, OUT)
 add(not crash, "크래시", f"{len(crash)}건")
-checks = [["Tests/sim/verify.py", OUT]] + ([["tools/ci/printcheck.py", OUT, "Tests/sim/print.json"]] if len(sys.argv) <= 4 or re.search(sys.argv[4], "6-print") else [])
+# 기능 목록만 돌렸으면 시나리오가 남기는 파일이 없다.
+checks = [["Tests/sim/verify.py", OUT]] * (len(sys.argv) <= 4 or not sys.argv[4].startswith("features")) + ([["tools/ci/printcheck.py", OUT, "Tests/sim/print.json"]] if len(sys.argv) <= 4 or re.search(sys.argv[4], "6-print") else [])
 for a in checks:
     p = subprocess.run([sys.executable, *a], capture_output=True, text=True)
     for l in (p.stdout + p.stderr).splitlines(): add(l.startswith("PASS"), "저장 결과", l)
