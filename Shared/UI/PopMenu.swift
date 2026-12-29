@@ -32,7 +32,7 @@ enum PopPlace {
         let p = PointerController.shared, clicked = t - p.pressedAt < 1.5
         if let f = FocusDriver.shared.focusedView, let w = f.window {
             let r = FocusDriver.shared.visibleFrame(of: f, in: w)
-            if !r.isNull, r.height > 0, r.height < 130, r.width < 700, !clicked || r.insetBy(dx: -8, dy: -8).contains(p.position) { return .below(r) }
+            if !r.isNull, r.height > 0, r.height < 130, r.width < 800, !clicked || r.insetBy(dx: -8, dy: -8).contains(p.position) { return .below(r) }
         }
         if clicked { return .point(p.position) }
         var c: UIViewController? = vc
