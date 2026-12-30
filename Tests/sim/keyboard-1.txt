@@ -1,0 +1,91 @@
+# 키보드 맞추기 — 잘못된 키 막기, 눌러 보기, 취소하면 앞 값
+until 새 문서
+expect 기본값
+tap 키보드 맞추기
+until 바꿀 것을 골라
+wait 0.6
+shot 01-setup
+key ralt
+expect A 영문
+key caps
+expect 가 한글
+key ctrl+c
+expect Ctrl+C → 복사 단축키
+key cmd+c
+expect ⌘+C → 복사 단축키
+# 글자·Return·왼쪽 Ctrl 은 한/영으로 받지 않는다
+key down enter
+wait 0.6
+shot 02-menu
+tap 키를 눌러
+expect 한/영 키를 누르십시오
+key a
+expect A 키는 글을 칠 때
+shot 03-refused
+key enter
+expect Return 키는
+key right
+expect 옮기고 고칠 때
+key lctrl
+expect 오른쪽 것은 쓸 수 있습니다
+key rctrl
+expect 한/영 = 오른쪽 Ctrl
+expect 저장하십시오
+key rctrl
+expect 한/영 전환
+# 이제 오른쪽 Alt 는 듣지 않는다
+key x
+expect 보통 키
+key ralt
+absent 한/영 전환
+shot 04-picked
+# 기다리는 중의 Esc 는 그만두기만 한다
+tap 한/영 키
+tap 키를 눌러
+expect 한/영 키를 누르십시오
+key esc
+expect 시험 칸
+expect 오른쪽 Ctrl
+# Esc = 저장하지 않고 나가기
+key esc
+until 새 문서
+wait 0.6
+expect 기본값
+absent 오른쪽 Ctrl
+# 단축키를 Ctrl 로, 저장
+tap 키보드 맞추기
+until 바꿀 것을 골라
+wait 0.6
+tap 단축키
+tap 키를 눌러
+key c
+expect Ctrl 이나 ⌘
+key ctrl+c
+expect 단축키 = Ctrl
+key cmd+s
+expect 단축키가 아닙니다
+shot 05-ctrl
+key down down
+wait 0.4
+key enter
+until 새 문서
+wait 0.6
+expect 단축키 Ctrl
+shot 06-home
+# 문서: ⌘ 와 같이 누른 글자는 들어가지 않고, Ctrl 은 그대로 단축키다
+tap 이 기기
+until 1-sample.docx
+tap 1-sample
+until 쪽
+wait 1
+key down down end
+type abc
+expect abc
+key cmd+s cmd+x
+wait 0.4
+expect abc
+absent abcs
+absent abcx
+key ctrl+a ctrl+x
+wait 0.6
+absent abc

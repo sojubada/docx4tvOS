@@ -1,0 +1,26 @@
+# 껐다 켜도 남아 있고, 모두 기본값으로 되돌린다
+until 새 문서
+wait 0.6
+expect 단축키 Ctrl
+tap 키보드 맞추기
+until 바꿀 것을 골라
+wait 0.6
+key down down right right
+wait 0.4
+key enter
+expect 되돌릴까요
+shot 01-reset
+key esc
+wait 0.6
+absent 되돌려 저장
+key enter
+expect 되돌릴까요
+tap 되돌리기
+expect 되돌려 저장했습니다
+key cmd+c
+expect ⌘+C → 복사 단축키
+key esc
+until 새 문서
+wait 0.6
+absent 단축키 Ctrl
+expect 기본값

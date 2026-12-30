@@ -174,6 +174,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
 
     func handleKey(code: Int, modifiers m: UIKeyModifierFlags) -> Bool {
         if KeyboardProfile.isModifierCode(code) { return true }
+        // 단축키로 정하지 않은 ⌘·Ctrl 과 같이 누른 글자는 글로 넣지 않는다(Ctrl 로 정한 뒤 ⌘S 가 s 로 들어가던 것).
+        if KeyboardProfileStore.shared.isStray(m), KeyInput.latin(code, shift: false) != nil { return true }
         let shortcut = KeyboardProfileStore.shared.isShortcut(m), shift = m.contains(.shift)
         if inWriter, let w = panel.writer {
             // 저장·닫기·확대와 기능 키는 문서의 것 그대로, 나머지는 입력 칸이 받는다.

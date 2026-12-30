@@ -109,6 +109,7 @@ final class AskBox: UIViewController, KeyCommandTarget, PointerContentTarget {
             if code == k.space { finish(now == fields.count); return true }
             go(typing)      // 단추에 있을 때 글자를 치면 치던 칸으로
         }
+        if KeyboardProfileStore.shared.isStray(m), KeyInput.latin(code, shift: false) != nil { return true }
         if sc, let l = LatinKeyMap.latin(code: code, shift: false), !["a", "c", "x", "v", "z", "y"].contains(l) { return true }
         return fields[now].flow.handleKey(code, shift: sh, alt: m.contains(.alternate), shortcut: sc)
     }

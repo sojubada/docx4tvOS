@@ -47,7 +47,7 @@ final class HomeViewController: UIViewController {
         // 처음 한 번: 키보드가 붙어 있으면 자판을 눌러 보게 한다.
         guard !offered, KeyRouter.shared.gcAvailable, KeyboardProfileStore.shared.profile == nil, !UserDefaults.standard.bool(forKey: "keyboard.setupOffered") else { return }
         offered = true; UserDefaults.standard.set(true, forKey: "keyboard.setupOffered")
-        choose("키보드를 맞춰 둘까요?", "Ctrl·⌘·한/영 키를 한 번씩 눌러 이 키보드를 기억합니다. 나중에 '키보드 맞추기'에서도 할 수 있습니다.",
+        choose("키보드를 맞춰 둘까요?", "그대로 쓰셔도 됩니다. 단축키나 한/영 키가 다르게 들리면 바꾸고, 저장하기 전에 눌러 볼 수 있습니다. 나중에 '키보드 맞추기'에서도 할 수 있습니다.",
                [("지금 맞추기", { self.go(KeyboardSetupViewController()) })], cancel: "나중에")
     }
 
@@ -77,7 +77,7 @@ final class HomeViewController: UIViewController {
         }
         section("설정")
         row("ic.rv.memos", "메모에 쓸 이름", MemoAuthor.name ?? "아직 없음") { MemoAuthor.ask(self) { _ in self.rebuild() } }
-        row("ic.tl.keyboard", "키보드 맞추기", KeyboardProfileStore.shared.profile?.summary ?? "아직 안 함") { self.go(KeyboardSetupViewController()) }
+        row("ic.tl.keyboard", "키보드 맞추기", KeyboardProfileStore.shared.current.summary) { self.go(KeyboardSetupViewController()) }
         row("ic.ap.mouse", "마우스·리모컨 포인터", "리모컨 \(RemotePointer.shared.enabled ? "켬" : "끔") · 마우스 \(X1MouseController.shared.stateText)") { self.mouse() }
         row("ic.ap.help", "단축키와 도움말") { self.present(HelpViewController(), animated: true) }
         row("ic.ap.diag", "진단") { self.navigationController?.setNavigationBarHidden(false, animated: false); self.go(DiagScreenViewController()) }

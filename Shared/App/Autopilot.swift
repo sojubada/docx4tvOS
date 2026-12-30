@@ -198,7 +198,8 @@ enum Autopilot {
 
     private static let names: [String: Int] = ["up": HIDKey.up, "down": HIDKey.down, "left": HIDKey.left, "right": HIDKey.right, "enter": HIDKey.returnKey, "esc": HIDKey.escape,
         "back": HIDKey.backspace, "del": HIDKey.deleteForward, "tab": HIDKey.tab, "home": HIDKey.home, "end": HIDKey.end, "pgup": HIDKey.pageUp, "pgdn": HIDKey.pageDown,
-        "f1": HIDKey.f1, "f2": HIDKey.f2, "f3": HIDKey.f3, "f4": HIDKey.f4, "f5": HIDKey.f5, "f8": HIDKey.f8, "f9": HIDKey.f9, "f10": HIDKey.f10, "han": HIDKey.lang1, "space": HIDKey.space]
+        "f1": HIDKey.f1, "f2": HIDKey.f2, "f3": HIDKey.f3, "f4": HIDKey.f4, "f5": HIDKey.f5, "f8": HIDKey.f8, "f9": HIDKey.f9, "f10": HIDKey.f10, "han": HIDKey.lang1, "space": HIDKey.space,
+        "hanja": HIDKey.lang2, "caps": HIDKey.capsLock, "lctrl": 224, "lshift": 225, "ralt": HIDKey.rightAlt, "rctrl": 228]
     private static func press(_ spec: String) {
         var m: UIKeyModifierFlags = [], parts = spec.components(separatedBy: "+")
         let last = parts.removeLast()
